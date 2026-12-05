@@ -60,7 +60,7 @@ public:
     ~Silo() override;
 
     Silo(const Silo &) = delete;
-    Silo &operator=(const Silo &) = delete;
+    Silo &operator =(const Silo &) = delete;
 
     char getSimbolo() const override;
     std::string getNome() const override;
