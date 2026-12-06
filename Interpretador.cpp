@@ -4,29 +4,37 @@
 #include <fstream>
 
 #include <iostream>
-#include <memory>
 #include <sstream>
 #include <string>
-#include <vector>
 
 Interpretador::Interpretador() {
-    comandos.push_back(std::make_unique<ComandoFabrica>());
-    comandos.push_back(std::make_unique<ComandoCarrega>());
-    comandos.push_back(std::make_unique<ComandoLPosicao>());
-    comandos.push_back(std::make_unique<ComandoFim>());
-    comandos.push_back(std::make_unique<ComandoCompra>());
-    comandos.push_back(std::make_unique<ComandoAjuda>(*this));
-    comandos.push_back(std::make_unique<ComandoExecuta>(*this));
-    comandos.push_back(std::make_unique<ComandoVende>());
-    comandos.push_back(std::make_unique<ComandoRoda>());
-    comandos.push_back(std::make_unique<ComandoEstado>());
-    comandos.push_back(std::make_unique<ComandoAvanca>());
-    comandos.push_back(std::make_unique<ComandoMelhora>());
-    comandos.push_back(std::make_unique<ComandoContrata>());
-    comandos.push_back(std::make_unique<ComandoAtribui>());
-    comandos.push_back(std::make_unique<ComandoDespede>());
-    comandos.push_back(std::make_unique<ComandoGrava>());
-    comandos.push_back(std::make_unique<ComandoRecupera>());
+    comandos = new Comando *[TOTAL_COMANDOS];
+    numComandos = 0;
+
+    comandos[numComandos++] = new ComandoFabrica();
+    comandos[numComandos++] = new ComandoCarrega();
+    comandos[numComandos++] = new ComandoLPosicao();
+    comandos[numComandos++] = new ComandoFim();
+    comandos[numComandos++] = new ComandoCompra();
+    comandos[numComandos++] = new ComandoAjuda(*this);
+    comandos[numComandos++] = new ComandoExecuta(*this);
+    comandos[numComandos++] = new ComandoVende();
+    comandos[numComandos++] = new ComandoRoda();
+    comandos[numComandos++] = new ComandoEstado();
+    comandos[numComandos++] = new ComandoAvanca();
+    comandos[numComandos++] = new ComandoMelhora();
+    comandos[numComandos++] = new ComandoContrata();
+    comandos[numComandos++] = new ComandoAtribui();
+    comandos[numComandos++] = new ComandoDespede();
+    comandos[numComandos++] = new ComandoGrava();
+    comandos[numComandos++] = new ComandoRecupera();
+}
+
+Interpretador::~Interpretador() {
+    for (int i = 0; i < numComandos; ++i) {
+        delete comandos[i];
+    }
+    delete[] comandos;
 }
 
 ResultadoComando Interpretador::processaLinha(
@@ -42,29 +50,49 @@ ResultadoComando Interpretador::processaLinha(
         return ResultadoComando::Sucesso;
     }
 
-    std::vector<std::string> argumentos;
-    std::string argumento;
-
-    while (entrada >> argumento) {
-        argumentos.push_back(argumento);
+    int numArgumentos = 0;
+    std::string palavra;
+    std::istringstream contagem(linha);
+    contagem >> palavra;
+    while (contagem >> palavra) {
+        ++numArgumentos;
     }
 
-    for (const auto &comando : comandos) {
-        if (comando->getNome() == nome) {
-            return comando->executa(argumentos, fabrica, ecra);
+    std::string *argumentos = nullptr;
+    if (numArgumentos > 0) {
+        argumentos = new std::string[numArgumentos];
+        for (int i = 0; i < numArgumentos; ++i) {
+            entrada >> argumentos[i];
         }
     }
 
-    std::cout << "Comando desconhecido: " << nome << '\n';
-    return ResultadoComando::Erro;
+    ResultadoComando resultado = ResultadoComando::Erro;
+    bool encontrado = false;
+
+    for (int i = 0; i < numComandos && !encontrado; ++i) {
+        if (comandos[i]->getNome() == nome) {
+            resultado = comandos[i]->executa(
+                argumentos, numArgumentos, fabrica, ecra
+            );
+            encontrado = true;
+        }
+    }
+
+    delete[] argumentos;
+
+    if (!encontrado) {
+        std::cout << "Comando desconhecido: " << nome << '\n';
+    }
+
+    return resultado;
 }
 
 bool Interpretador::mostraAjuda(const std::string &nome) const {
     if (nome.empty()) {
         std::cout << "Comandos registados:\n";
 
-        for (const auto &comando : comandos) {
-            std::istringstream textoAjuda(comando->getAjuda());
+        for (int i = 0; i < numComandos; ++i) {
+            std::istringstream textoAjuda(comandos[i]->getAjuda());
 
             std::string sintaxe;
             std::getline(textoAjuda, sintaxe);
@@ -75,9 +103,9 @@ bool Interpretador::mostraAjuda(const std::string &nome) const {
         return true;
     }
 
-    for (const auto &comando : comandos) {
-        if (comando->getNome() == nome) {
-            std::cout << comando->getAjuda();
+    for (int i = 0; i < numComandos; ++i) {
+        if (comandos[i]->getNome() == nome) {
+            std::cout << comandos[i]->getAjuda();
             return true;
         }
     }

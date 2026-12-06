@@ -5,15 +5,17 @@
 #include "Terreno.h"
 
 #include <cstddef>
-#include <memory>
 #include <string>
-#include <vector>
 
 class Ecra;
 
 class Fabrica {
 public:
     Fabrica();
+    ~Fabrica();
+
+    Fabrica(const Fabrica &) = delete;
+    Fabrica &operator=(const Fabrica &) = delete;
 
     bool criar(int linhas, int colunas);
     bool carregar(const std::string &nomeFicheiro);
@@ -39,10 +41,10 @@ public:
     );
 
     bool vender(
-    int linha,
-    int coluna,
-    std::string &erro
-);
+        int linha,
+        int coluna,
+        std::string &erro
+    );
 
     bool rodar(
         int linha,
@@ -55,7 +57,6 @@ public:
 
     void mostraEstado() const;
 
-
     Maquina *getMaquina(int linha, int coluna);
 
     bool avancar(
@@ -64,20 +65,28 @@ public:
         std::string &erro
     );
 
-
-
 private:
     int linhas;
     int colunas;
     int creditos;
     int instante;
 
-    std::vector<std::vector<Terreno>> grelha;
-    std::vector<std::unique_ptr<Maquina>> maquinas;
-    std::vector<std::string> acontecimentos;
+    Terreno **grelha;
+
+    Maquina **maquinas;
+    int numMaquinas;
+    int capMaquinas;
+
+    int numEventos;
+    std::string ultimoEvento;
+    std::string resumoEventos;
 
     void inicializarGrelha(int novasLinhas, int novasColunas);
+    void libertaGrelha();
     void colocarElementosAleatorios();
+
+    void adicionaMaquina(Maquina *nova);
+    void registaEvento(const std::string &mensagem);
 };
 
 #endif

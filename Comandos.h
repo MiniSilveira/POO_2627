@@ -15,7 +15,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -31,7 +31,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -47,7 +47,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -63,7 +63,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -81,7 +81,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -102,7 +102,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -121,7 +121,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -137,7 +137,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -153,7 +153,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -169,7 +169,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -185,7 +185,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -201,7 +201,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -213,7 +213,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -225,7 +225,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -237,7 +237,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -249,7 +249,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;
@@ -261,7 +261,7 @@ public:
     std::string getAjuda() const override;
 
     ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+        const std::string *argumentos, int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) override;

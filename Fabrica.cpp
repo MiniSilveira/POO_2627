@@ -3,8 +3,7 @@
 #include "Settings.h"
 #include "Maquinas.h"
 
-#include <memory>
-#include <utility>
+
 
 #include <algorithm>
 #include <fstream>
@@ -23,21 +22,46 @@ Fabrica::Fabrica()
     : linhas(0),
       colunas(0),
       creditos(Settings::fabrica_creditos_iniciais),
-      instante(0) {
+      instante(0),
+      grelha(nullptr),
+      maquinas(nullptr),
+      numMaquinas(0),
+      capMaquinas(0),
+      numEventos(0) {
+}
+
+Fabrica::~Fabrica() {
+    for (int i = 0; i < numMaquinas; ++i) {
+        delete maquinas[i];
+    }
+    delete[] maquinas;
+    libertaGrelha();
 }
 
 // --------------------------------------------------
 // Inicialização da grelha
 // --------------------------------------------------
 
+void Fabrica::libertaGrelha() {
+    if (grelha != nullptr) {
+        for (int l = 0; l < linhas; ++l) {
+            delete[] grelha[l];
+        }
+        delete[] grelha;
+        grelha = nullptr;
+    }
+}
+
 void Fabrica::inicializarGrelha(int novasLinhas, int novasColunas) {
+    libertaGrelha();
+
     linhas = novasLinhas;
     colunas = novasColunas;
 
-    grelha.assign(
-        linhas,
-        std::vector<Terreno>(colunas, Terreno())
-    );
+    grelha = new Terreno *[linhas];
+    for (int l = 0; l < linhas; ++l) {
+        grelha[l] = new Terreno[colunas];
+    }
 }
 
 // --------------------------------------------------
@@ -294,7 +318,7 @@ bool Fabrica::posicaoValida(int linha, int coluna) const {
 }
 
 const Terreno &Fabrica::getTerreno(int linha, int coluna) const {
-    return grelha.at(linha).at(coluna);
+    return grelha[linha][coluna];
 }
 
 // --------------------------------------------------
@@ -302,10 +326,10 @@ const Terreno &Fabrica::getTerreno(int linha, int coluna) const {
 // --------------------------------------------------
 
 const Maquina *Fabrica::getMaquina(int linha, int coluna) const {
-    for (const auto &maquina : maquinas) {
+    for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
         if (maquina->getLinha() == linha &&
             maquina->getColuna() == coluna) {
-            return maquina.get();
+            return maquina;
         }
     }
 
@@ -313,7 +337,31 @@ const Maquina *Fabrica::getMaquina(int linha, int coluna) const {
 }
 
 std::size_t Fabrica::getNumeroMaquinas() const {
-    return maquinas.size();
+    return numMaquinas;
+}
+
+void Fabrica::adicionaMaquina(Maquina *nova) {
+    if (numMaquinas == capMaquinas) {
+        int novaCap = (capMaquinas == 0) ? 4 : capMaquinas * 2;
+        Maquina **novoArray = new Maquina *[novaCap];
+
+        for (int i = 0; i < numMaquinas; ++i) {
+            novoArray[i] = maquinas[i];
+        }
+
+        delete[] maquinas;
+        maquinas = novoArray;
+        capMaquinas = novaCap;
+    }
+
+    maquinas[numMaquinas] = nova;
+    ++numMaquinas;
+}
+
+void Fabrica::registaEvento(const std::string &mensagem) {
+    ++numEventos;
+    ultimoEvento = mensagem;
+    resumoEventos += "- " + mensagem + "\n";
 }
 
 bool Fabrica::comprar(
@@ -351,58 +399,41 @@ bool Fabrica::comprar(
         return false;
     }
 
-    std::unique_ptr<Maquina> nova;
+    Maquina *nova = nullptr;
 
     switch (tipo) {
         case 'p':
-            nova = std::make_unique<Perfuradora>(
-                linha, coluna, direcao
-            );
-            break;
-
+            nova = new Perfuradora(linha, coluna, direcao);
+        break;
         case 't':
-            nova = std::make_unique<Transportador>(
-                linha, coluna, direcao
-            );
-            break;
-
+            nova = new Transportador(linha, coluna, direcao);
+        break;
         case 'r':
-            nova = std::make_unique<Refinaria>(
-                linha, coluna, direcao
-            );
-            break;
-
+            nova = new Refinaria(linha, coluna, direcao);
+        break;
         case 'o':
-            nova = std::make_unique<Oficina>(
-                linha, coluna, direcao
-            );
-            break;
-
+            nova = new Oficina(linha, coluna, direcao);
+        break;
         case 's':
-            nova = std::make_unique<Silo>(
-                linha, coluna, direcao
-            );
-            break;
-
+            nova = new Silo(linha, coluna, direcao);
+        break;
         case 'l':
-            nova = std::make_unique<Lancador>(
-                linha, coluna, direcao
-            );
-            break;
-
+            nova = new Lancador(linha, coluna, direcao);
+        break;
         default:
             erro = "Tipo de maquina invalido.";
-            return false;
+        return false;
     }
 
     const int custo = nova->getCusto();
 
     if (creditos < custo) {
+        delete nova;
         erro = "Creditos insuficientes.";
         return false;
     }
 
-    maquinas.push_back(std::move(nova));
+    adicionaMaquina(nova);
     creditos -= custo;
 
     return true;
@@ -471,18 +502,15 @@ void Fabrica::mostra(Ecra &ecra) const {
 
     ecra.moveCursorPara(6, colunaPainel + 2);
 
-    if (acontecimentos.empty()) {
+    ecra.moveCursorPara(6, colunaPainel + 2);
+
+    if (numEventos == 0) {
         ecra.escreveString("Sem eventos no ultimo instante.");
     } else {
-        ecra.escreveString(
-            "Eventos: " + std::to_string(acontecimentos.size())
-        );
+        ecra.escreveString("Eventos: " + std::to_string(numEventos));
 
         ecra.moveCursorPara(7, colunaPainel + 2);
-
-        ecra.escreveString(
-            acontecimentos.back().substr(0, 30)
-        );
+        ecra.escreveString(ultimoEvento.substr(0, 30));
     }
 
     ecra.mostra();
@@ -505,17 +533,22 @@ bool Fabrica::vender(
         return false;
     }
 
-    for (auto it = maquinas.begin(); it != maquinas.end(); ++it) {
-        if ((*it)->getLinha() == linha &&
-            (*it)->getColuna() == coluna) {
+    for (int i = 0; i < numMaquinas; ++i) {
+        if (maquinas[i]->getLinha() == linha &&
+            maquinas[i]->getColuna() == coluna) {
 
             const int valorVenda =
-                (*it)->getCusto() *
+                maquinas[i]->getCusto() *
                 Settings::maquina_percentagem_venda / 100;
 
-            maquinas.erase(it);
-            creditos += valorVenda;
+            delete maquinas[i];
 
+            for (int j = i; j < numMaquinas - 1; ++j) {
+                maquinas[j] = maquinas[j + 1];
+            }
+            --numMaquinas;
+
+            creditos += valorVenda;
             return true;
             }
     }
@@ -548,7 +581,7 @@ bool Fabrica::rodar(
         return false;
         }
 
-    for (const auto &maquina : maquinas) {
+    for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
         if (maquina->getLinha() == linha &&
             maquina->getColuna() == coluna) {
 
@@ -571,12 +604,12 @@ void Fabrica::mostraEstado() const {
         << "Dimensoes: " << linhas << " x " << colunas << '\n'
         << "Instante: " << instante << '\n'
         << "Creditos: " << creditos << '\n'
-        << "Maquinas: " << maquinas.size() << "\n\n";
+        << "Maquinas: " << numMaquinas << "\n\n";
 
-    if (maquinas.empty()) {
+    if ((numMaquinas == 0)) {
         std::cout << "Nao existem maquinas.\n\n";
     } else {
-        for (const auto &maquina : maquinas) {
+        for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
             std::cout << maquina->getDescricao() << '\n';
         }
     }
@@ -587,20 +620,19 @@ void Fabrica::mostraEstado() const {
 
     std::cout << "\nResumo do ultimo instante:\n";
 
-    if (acontecimentos.empty()) {
+    if (numEventos == 0) {
         std::cout << "Sem eventos registados.\n";
     } else {
-        for (const std::string &mensagem : acontecimentos) {
-            std::cout << "- " << mensagem << '\n';
-        }
+        std::cout << resumoEventos;
     }
-}
+    }
+
 
 Maquina *Fabrica::getMaquina(int linha, int coluna) {
-    for (const auto &maquina : maquinas) {
+    for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
         if (maquina->getLinha() == linha &&
             maquina->getColuna() == coluna) {
-            return maquina.get();
+            return maquina;
         }
     }
 
@@ -632,19 +664,21 @@ bool Fabrica::avancar(
 
     for (int passo = 0; passo < numeroInstantes; ++passo) {
         ++instante;
-        acontecimentos.clear();
+        numEventos = 0;
+        ultimoEvento.clear();
+        resumoEventos.clear();
 
         // Fase 1: cada maquina realiza a sua atuacao local.
-        for (const auto &maquina : maquinas) {
+        for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
             const std::string mensagem = maquina->atua(instante);
 
             if (!mensagem.empty()) {
-                acontecimentos.push_back(mensagem);
+                registaEvento(mensagem);
             }
         }
 
         // Fase 2: cada maquina tenta uma entrega.
-        for (const auto &maquina : maquinas) {
+        for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
             int linhaDestino = maquina->getLinha();
             int colunaDestino = maquina->getColuna();
 
@@ -703,7 +737,7 @@ bool Fabrica::avancar(
                     'a' + colunaDestino
                 );
 
-                acontecimentos.push_back(mensagem);
+                registaEvento(mensagem);
             }
         }
 

@@ -1,6 +1,7 @@
 #include "Maquinas.h"
 #include "Settings.h"
 
+#include <cstdlib>
 #include <sstream>
 
 // Perfuradora
@@ -153,17 +154,38 @@ std::string Oficina::getNome() const {
 
 Silo::Silo(int linha, int coluna, char direcao)
     : Maquina(linha, coluna, direcao, Settings::silo_custo),
-      primeiro(nullptr),
-      ultimo(nullptr),
-      numeroItens(0),
-      gerador(std::random_device{}()) {
+      itens(nullptr),
+      instantes(nullptr),
+      capacidade(0),
+      inicio(0),
+      numeroItens(0) {
 }
 
 Silo::~Silo() {
-    while (primeiro != nullptr) {
-        Item *item = retiraItem();
-        delete item;
+    for (std::size_t i = 0; i < numeroItens; ++i) {
+        delete itens[(inicio + i) % capacidade];
     }
+    delete[] itens;
+    delete[] instantes;
+}
+
+void Silo::aumentaCapacidade() {
+    std::size_t nova = (capacidade == 0) ? 4 : capacidade * 2;
+    Item **novosItens = new Item *[nova];
+    int *novosInstantes = new int[nova];
+
+    for (std::size_t i = 0; i < numeroItens; ++i) {
+        std::size_t pos = (inicio + i) % capacidade;
+        novosItens[i] = itens[pos];
+        novosInstantes[i] = instantes[pos];
+    }
+
+    delete[] itens;
+    delete[] instantes;
+    itens = novosItens;
+    instantes = novosInstantes;
+    capacidade = nova;
+    inicio = 0;
 }
 
 char Silo::getSimbolo() const {
@@ -182,58 +204,42 @@ bool Silo::recebe(Item *item, int instante) {
     if (item == nullptr || instante < 0) {
         return false;
     }
-
-    No *novo = new No{item, instante, nullptr};
-
-    if (ultimo == nullptr) {
-        primeiro = novo;
-    } else {
-        ultimo->seguinte = novo;
+    if (numeroItens == capacidade) {
+        aumentaCapacidade();
     }
-
-    ultimo = novo;
+    std::size_t pos = (inicio + numeroItens) % capacidade;
+    itens[pos] = item;
+    instantes[pos] = instante;
     ++numeroItens;
-
     return true;
 }
 
 Item *Silo::itemParaEntregar(int instante) const {
-    if (primeiro == nullptr ||
-        instante <= primeiro->instanteRececao) {
+    if (numeroItens == 0 || instante <= instantes[inicio]) {
         return nullptr;
-        }
-
-    return primeiro->item;
+    }
+    return itens[inicio];
 }
 
 Item *Silo::retiraItem() {
-    if (primeiro == nullptr) {
+    if (numeroItens == 0) {
         return nullptr;
     }
-
-    No *remover = primeiro;
-    Item *item = remover->item;
-
-    primeiro = remover->seguinte;
-
-    if (primeiro == nullptr) {
-        ultimo = nullptr;
-    }
-
-    delete remover;
+    Item *item = itens[inicio];
+    itens[inicio] = nullptr;
+    inicio = (inicio + 1) % capacidade;
     --numeroItens;
-
+    if (numeroItens == 0) {
+        inicio = 0;
+    }
     return item;
 }
 
-
-
 const Item *Silo::consultaPrimeiro() const {
-    if (primeiro == nullptr) {
+    if (numeroItens == 0) {
         return nullptr;
     }
-
-    return primeiro->item;
+    return itens[inicio];
 }
 
 std::size_t Silo::getNumeroItens() const {
@@ -253,22 +259,18 @@ std::string Silo::getDescricao() const {
         << "Custo de compra: " << getCusto() << '\n'
         << "Numero de itens: " << numeroItens << '\n';
 
-    if (primeiro == nullptr) {
+    if (numeroItens == 0) {
         texto << "Conteudo: vazio\n";
     } else {
         texto << "Conteudo, do mais antigo para o mais recente:\n";
-
-        const No *atual = primeiro;
-
-        while (atual != nullptr) {
+        for (std::size_t i = 0; i < numeroItens; ++i) {
+            std::size_t pos = (inicio + i) % capacidade;
             texto
-        << "  " << atual->item->getNome()
-            << " [" << atual->item->getSimbolo() << "]"
-        << " - valor: " << atual->item->getValor()
-        << " - recebido no instante: " << atual->instanteRececao
-        << '\n';
-
-            atual = atual->seguinte;
+                << "  " << itens[pos]->getNome()
+                << " [" << itens[pos]->getSimbolo() << "]"
+                << " - valor: " << itens[pos]->getValor()
+                << " - recebido no instante: " << instantes[pos]
+                << '\n';
         }
     }
 
@@ -282,14 +284,11 @@ std::string Silo::getDescricao() const {
 }
 
 std::string Silo::atua(int instante) {
-    if (primeiro == nullptr ||
-        primeiro->instanteRececao >= instante) {
+    if (numeroItens == 0 || instantes[inicio] >= instante) {
         return "";
-        }
+    }
 
-    std::uniform_int_distribution<int> sorteio(1, 100);
-
-    if (sorteio(gerador) > Settings::silo_prob_perda) {
+    if (std::rand() % 100 >= Settings::silo_prob_perda) {
         return "";
     }
 

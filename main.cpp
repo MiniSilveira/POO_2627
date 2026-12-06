@@ -4,12 +4,15 @@
 
 #include <iostream>
 #include <string>
+#include <cstdlib>
+#include <ctime>
 
 
 
 
 int main() {
 
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
 
     Fabrica fabrica;
     Ecra ecra;

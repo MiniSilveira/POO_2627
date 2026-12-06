@@ -3,9 +3,7 @@
 
 #include "Comando.h"
 
-#include <memory>
 #include <string>
-#include <vector>
 
 class Fabrica;
 class Ecra;
@@ -13,6 +11,8 @@ class Ecra;
 class Interpretador {
 public:
     Interpretador();
+
+    ~Interpretador();
 
     Interpretador(const Interpretador &) = delete;
     Interpretador &operator=(const Interpretador &) = delete;
@@ -32,11 +32,15 @@ public:
     );
 
 private:
-    std::vector<std::unique_ptr<Comando>> comandos;
+    Comando **comandos;
+    int numComandos;
+    static constexpr int TOTAL_COMANDOS = 17;
 
     int ficheirosEmExecucao = 0;
 
     static constexpr int MAX_FICHEIROS_EM_EXECUCAO = 32;
 };
+
+
 
 #endif

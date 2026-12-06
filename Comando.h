@@ -2,7 +2,7 @@
 #define COMANDO_H
 
 #include <string>
-#include <vector>
+
 
 class Fabrica;
 class Ecra;
@@ -21,7 +21,8 @@ public:
     virtual std::string getAjuda() const = 0;
 
     virtual ResultadoComando executa(
-        const std::vector<std::string> &argumentos,
+    const std::string *argumentos,
+    int numArgumentos,
         Fabrica &fabrica,
         Ecra &ecra
     ) = 0;

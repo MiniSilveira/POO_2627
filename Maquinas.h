@@ -4,7 +4,6 @@
 #include "Maquina.h"
 #include "Itens.h"
 
-#include <random>
 #include <cstddef>
 
 class Perfuradora : public Maquina {
@@ -77,16 +76,13 @@ public:
     std::string atua(int instante) override;
 
 private:
-    struct No {
-        Item *item;
-        int instanteRececao;
-        No *seguinte;
-    };
-
-    No *primeiro;
-    No *ultimo;
+    Item **itens;
+    int *instantes;
+    std::size_t capacidade;
+    std::size_t inicio;
     std::size_t numeroItens;
-    std::mt19937 gerador;
+
+    void aumentaCapacidade();
 };
 
 class Lancador : public Maquina {

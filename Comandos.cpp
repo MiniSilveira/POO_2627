@@ -97,11 +97,11 @@ std::string ComandoFabrica::getAjuda() const {
 }
 
 ResultadoComando ComandoFabrica::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &ecra
 ) {
-    if (argumentos.size() != 2) {
+    if (numArgumentos != 2) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -165,11 +165,11 @@ std::string ComandoCarrega::getAjuda() const {
 }
 
 ResultadoComando ComandoCarrega::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &ecra
 ) {
-    if (argumentos.size() != 1) {
+    if (numArgumentos != 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -215,11 +215,11 @@ std::string ComandoLPosicao::getAjuda() const {
 }
 
 ResultadoComando ComandoLPosicao::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (argumentos.size() != 1 && argumentos.size() != 2) {
+    if (numArgumentos != 1 && numArgumentos != 2) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -235,7 +235,7 @@ ResultadoComando ComandoLPosicao::executa(
 
     int raio = 0;
 
-    if (argumentos.size() == 2) {
+    if (numArgumentos == 2) {
         if (!converterInteiro(argumentos[1], raio) || raio < 0) {
             std::cout << "O raio deve ser um inteiro nao negativo.\n";
             return ResultadoComando::Erro;
@@ -299,11 +299,11 @@ std::string ComandoFim::getAjuda() const {
 }
 
 ResultadoComando ComandoFim::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &,
     Ecra &
 ) {
-    if (!argumentos.empty()) {
+    if (!(numArgumentos == 0)) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -333,17 +333,17 @@ std::string ComandoAjuda::getAjuda() const {
 }
 
 ResultadoComando ComandoAjuda::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &,
     Ecra &
 ) {
-    if (argumentos.size() > 1) {
+    if (numArgumentos > 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
 
     const std::string nome =
-        argumentos.empty() ? "" : argumentos[0];
+        (numArgumentos == 0) ? "" : argumentos[0];
 
     if (!interpretador.mostraAjuda(nome)) {
         return ResultadoComando::Erro;
@@ -378,11 +378,11 @@ std::string ComandoExecuta::getAjuda() const {
 }
 
 ResultadoComando ComandoExecuta::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &ecra
 ) {
-    if (argumentos.size() != 1) {
+    if (numArgumentos != 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -417,11 +417,11 @@ std::string ComandoCompra::getAjuda() const {
 }
 
 ResultadoComando ComandoCompra::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &ecra
 ) {
-    if (argumentos.size() != 3) {
+    if (numArgumentos != 3) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -510,11 +510,11 @@ std::string ComandoVende::getAjuda() const {
 }
 
 ResultadoComando ComandoVende::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &ecra
 ) {
-    if (argumentos.size() != 1) {
+    if (numArgumentos != 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -571,11 +571,11 @@ std::string ComandoRoda::getAjuda() const {
 }
 
 ResultadoComando ComandoRoda::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &ecra
 ) {
-    if (argumentos.size() != 2) {
+    if (numArgumentos != 2) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -641,11 +641,11 @@ std::string ComandoEstado::getAjuda() const {
 }
 
 ResultadoComando ComandoEstado::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (!argumentos.empty()) {
+    if (!(numArgumentos == 0)) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -684,18 +684,18 @@ std::string ComandoAvanca::getAjuda() const {
 }
 
 ResultadoComando ComandoAvanca::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &ecra
 ) {
-    if (argumentos.size() > 1) {
+    if (numArgumentos > 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
 
     int numeroInstantes = 1;
 
-    if (!argumentos.empty()) {
+    if (!(numArgumentos == 0)) {
         if (!converterInteiro(argumentos[0], numeroInstantes) ||
             numeroInstantes <= 0) {
             std::cout
@@ -763,11 +763,11 @@ std::string ComandoMelhora::getAjuda() const {
 }
 
 ResultadoComando ComandoMelhora::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (argumentos.size() != 1) {
+    if (numArgumentos != 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -821,11 +821,11 @@ std::string ComandoContrata::getAjuda() const {
 }
 
 ResultadoComando ComandoContrata::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (argumentos.size() != 1 || argumentos[0].empty()) {
+    if (numArgumentos != 1 || argumentos[0].empty()) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -861,11 +861,11 @@ std::string ComandoAtribui::getAjuda() const {
 }
 
 ResultadoComando ComandoAtribui::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (argumentos.size() != 2) {
+    if (numArgumentos != 2) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -924,11 +924,11 @@ std::string ComandoDespede::getAjuda() const {
 }
 
 ResultadoComando ComandoDespede::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (argumentos.size() != 1) {
+    if (numArgumentos != 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -970,11 +970,11 @@ std::string ComandoGrava::getAjuda() const {
 }
 
 ResultadoComando ComandoGrava::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (argumentos.size() != 1 || argumentos[0].empty()) {
+    if (numArgumentos != 1 || argumentos[0].empty()) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -1010,11 +1010,11 @@ std::string ComandoRecupera::getAjuda() const {
 }
 
 ResultadoComando ComandoRecupera::executa(
-    const std::vector<std::string> &argumentos,
+    const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
     Ecra &
 ) {
-    if (argumentos.size() != 1 || argumentos[0].empty()) {
+    if (numArgumentos != 1 || argumentos[0].empty()) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
