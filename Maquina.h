@@ -34,11 +34,18 @@ public:
 
     virtual std::string atua(int instante);
 
+    int getNumeroEngenheiros() const;
+    void alteraEngenheiros(int variacao);
+
+protected:
+    int duracaoEfetiva(int duracaoBase) const;
+
 private:
     int linha;
     int coluna;
     char direcao;
     int custo;
+    int numeroEngenheiros;
 };
 
 #endif

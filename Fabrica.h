@@ -8,6 +8,7 @@
 #include <string>
 
 class Ecra;
+class Engenheiro;
 
 class Fabrica {
 public:
@@ -53,6 +54,13 @@ public:
         std::string &erro
     );
 
+    bool contratar(const std::string &nome, int &id, std::string &erro);
+    bool atribuir(int id, int linha, int coluna, std::string &erro);
+    bool despedir(int id, std::string &erro);
+
+    int getNumeroEngenheiros() const;
+    std::string engenheirosDe(const Maquina *maquina) const;
+
     void mostra(Ecra &ecra) const;
 
     void mostraEstado() const;
@@ -77,6 +85,11 @@ private:
     int numMaquinas;
     int capMaquinas;
 
+    Engenheiro **engenheiros;
+    int numEngenheiros;
+    int capEngenheiros;
+    int proximoId;
+
     int numEventos;
     std::string ultimoEvento;
     std::string resumoEventos;
@@ -90,7 +103,12 @@ private:
     int numero,
     const int *posicoes,
     int &proximaPosicao
+
+
 );
+
+    Engenheiro *procuraEngenheiro(int id) const;
+    void pagaSalarios();
 
     void adicionaMaquina(Maquina *nova);
     void registaEvento(const std::string &mensagem);

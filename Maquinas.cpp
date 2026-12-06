@@ -167,6 +167,17 @@ Silo::~Silo() {
     delete[] instantes;
 }
 
+char Silo::getSimbolo() const {
+    return 'S';
+}
+
+std::string Silo::getNome() const {
+    return "silo";
+}
+
+bool Silo::aceita(const Item &) const {
+    return true;
+}
 bool Silo::recebe(Item *item, int instante) {
     if (item == nullptr || instante < 0) {
         return false;

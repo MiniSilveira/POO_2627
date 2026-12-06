@@ -17,6 +17,7 @@ add_executable(POO_2627
         Maquinas.cpp
         Comandos.cpp
         Itens.cpp
+        Engenheiro.cpp
 )
 
 # Programa de testes separado do simulador.
@@ -28,4 +29,5 @@ add_executable(TestesSilo
     Maquina.cpp
     Maquinas.cpp
     Itens.cpp
+        Engenheiro.cpp
 )

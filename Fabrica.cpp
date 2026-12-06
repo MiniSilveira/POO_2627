@@ -2,6 +2,7 @@
 #include "Ecra.h"
 #include "Settings.h"
 #include "Maquinas.h"
+#include "Engenheiro.h"
 
 
 
@@ -105,6 +106,10 @@ Fabrica::Fabrica()
       maquinas(nullptr),
       numMaquinas(0),
       capMaquinas(0),
+      engenheiros(nullptr),
+      numEngenheiros(0),
+      capEngenheiros(0),
+      proximoId(1),
       numEventos(0) {
 }
 
@@ -112,6 +117,10 @@ Fabrica::~Fabrica() {
     for (int i = 0; i < numMaquinas; ++i) {
         delete maquinas[i];
     }
+    for (int i = 0; i < numEngenheiros; ++i) {
+        delete engenheiros[i];
+    }
+    delete[] engenheiros;
     delete[] maquinas;
     libertaGrelha();
 }
@@ -370,6 +379,167 @@ void Fabrica::registaEvento(const std::string &mensagem) {
     resumoEventos += "- " + mensagem + "\n";
 }
 
+Engenheiro *Fabrica::procuraEngenheiro(int id) const {
+    for (int i = 0; i < numEngenheiros; ++i) {
+        if (engenheiros[i]->getId() == id) {
+            return engenheiros[i];
+        }
+    }
+    return nullptr;
+}
+
+int Fabrica::getNumeroEngenheiros() const {
+    return numEngenheiros;
+}
+
+std::string Fabrica::engenheirosDe(const Maquina *maquina) const {
+    std::string texto;
+
+    for (int i = 0; i < numEngenheiros; ++i) {
+        if (engenheiros[i]->getMaquina() == maquina) {
+            if (!texto.empty()) {
+                texto += ", ";
+            }
+            texto += std::to_string(engenheiros[i]->getId()) +
+                     " (" + engenheiros[i]->getNome() + ")";
+        }
+    }
+
+    return texto.empty() ? "nenhum" : texto;
+}
+
+bool Fabrica::contratar(const std::string &nome, int &id, std::string &erro) {
+    erro.clear();
+
+    if (linhas == 0 || colunas == 0) {
+        erro = "Cria ou carrega primeiro a fabrica.";
+        return false;
+    }
+
+    if (creditos < Settings::engenheiro_custo_contratacao) {
+        erro = "Creditos insuficientes para contratar.";
+        return false;
+    }
+
+    if (numEngenheiros == capEngenheiros) {
+        const int novaCap = (capEngenheiros == 0) ? 4 : capEngenheiros * 2;
+        Engenheiro **novoArray = new Engenheiro *[novaCap];
+
+        for (int i = 0; i < numEngenheiros; ++i) {
+            novoArray[i] = engenheiros[i];
+        }
+
+        delete[] engenheiros;
+        engenheiros = novoArray;
+        capEngenheiros = novaCap;
+    }
+
+    id = proximoId;
+    engenheiros[numEngenheiros] = new Engenheiro(id, nome);
+    ++numEngenheiros;
+    ++proximoId;
+    creditos -= Settings::engenheiro_custo_contratacao;
+
+    return true;
+}
+
+bool Fabrica::atribuir(int id, int linha, int coluna, std::string &erro) {
+    erro.clear();
+
+    if (linhas == 0 || colunas == 0) {
+        erro = "Cria ou carrega primeiro a fabrica.";
+        return false;
+    }
+
+    Engenheiro *engenheiro = procuraEngenheiro(id);
+
+    if (engenheiro == nullptr) {
+        erro = "Nao existe nenhum engenheiro com esse id.";
+        return false;
+    }
+
+    if (!posicaoValida(linha, coluna)) {
+        erro = "Posicao fora da fabrica.";
+        return false;
+    }
+
+    Maquina *destino = getMaquina(linha, coluna);
+
+    if (destino == nullptr) {
+        erro = "Nao existe nenhuma maquina nessa posicao.";
+        return false;
+    }
+
+    if (engenheiro->getMaquina() == destino) {
+        return true;
+    }
+
+    if (engenheiro->getMaquina() != nullptr) {
+        engenheiro->getMaquina()->alteraEngenheiros(-1);
+    }
+
+    engenheiro->associa(destino);
+    destino->alteraEngenheiros(1);
+
+    return true;
+}
+
+bool Fabrica::despedir(int id, std::string &erro) {
+    erro.clear();
+
+    if (linhas == 0 || colunas == 0) {
+        erro = "Cria ou carrega primeiro a fabrica.";
+        return false;
+    }
+
+    for (int i = 0; i < numEngenheiros; ++i) {
+        if (engenheiros[i]->getId() == id) {
+            if (engenheiros[i]->getMaquina() != nullptr) {
+                engenheiros[i]->getMaquina()->alteraEngenheiros(-1);
+            }
+
+            delete engenheiros[i];
+
+            for (int j = i; j < numEngenheiros - 1; ++j) {
+                engenheiros[j] = engenheiros[j + 1];
+            }
+            --numEngenheiros;
+
+            return true;
+        }
+    }
+
+    erro = "Nao existe nenhum engenheiro com esse id.";
+    return false;
+}
+
+void Fabrica::pagaSalarios() {
+    if (numEngenheiros == 0) {
+        return;
+    }
+
+    const int total = numEngenheiros * Settings::engenheiro_salario;
+    creditos -= total;
+
+    registaEvento("Salarios pagos: " + std::to_string(total) + " creditos");
+
+    if (creditos <= 0) {
+        for (int i = 0; i < numEngenheiros; ++i) {
+            if (engenheiros[i]->getMaquina() != nullptr) {
+                engenheiros[i]->getMaquina()->alteraEngenheiros(-1);
+            }
+            delete engenheiros[i];
+        }
+
+        delete[] engenheiros;
+        engenheiros = nullptr;
+        numEngenheiros = 0;
+        capEngenheiros = 0;
+
+        registaEvento("Sem creditos: todos os engenheiros abandonaram a fabrica");
+    }
+}
+
 bool Fabrica::comprar(
     char tipo,
     int linha,
@@ -504,7 +674,7 @@ void Fabrica::mostra(Ecra &ecra) const {
     ecra.escreveString("Maquinas: " + std::to_string(getNumeroMaquinas()));
 
     ecra.moveCursorPara(4, colunaPainel + 2);
-    ecra.escreveString("Engenheiros: 0");
+    ecra.escreveString("Engenheiros: " + std::to_string(numEngenheiros));
 
     ecra.moveCursorPara(6, colunaPainel + 2);
 
@@ -547,6 +717,11 @@ bool Fabrica::vender(
                 maquinas[i]->getCusto() *
                 Settings::maquina_percentagem_venda / 100;
 
+            for (int e = 0; e < numEngenheiros; ++e) {
+                if (engenheiros[e]->getMaquina() == maquinas[i]) {
+                    engenheiros[e]->liberta();
+                }
+            }
             delete maquinas[i];
 
             for (int j = i; j < numMaquinas - 1; ++j) {
@@ -616,13 +791,33 @@ void Fabrica::mostraEstado() const {
         std::cout << "Nao existem maquinas.\n\n";
     } else {
         for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
-            std::cout << maquina->getDescricao() << '\n';
+            std::cout << maquina->getDescricao()
+          << "Engenheiros associados: "
+          << engenheirosDe(maquina) << "\n\n";
         }
     }
 
-    std::cout
-        << "Engenheiros: ainda nao implementados nesta etapa.\n"
-        << "Envios para a Terra: ainda nao implementados nesta etapa.\n";
+    std::cout << "Engenheiros:\n";
+
+    if (numEngenheiros == 0) {
+        std::cout << "Nao existem engenheiros.\n";
+    } else {
+        for (int i = 0; i < numEngenheiros; ++i) {
+            std::cout << "  " << engenheiros[i]->getId()
+                      << " - " << engenheiros[i]->getNome() << " - ";
+
+            if (engenheiros[i]->estaLivre()) {
+                std::cout << "livre\n";
+            } else {
+                std::cout << "associado a "
+                          << static_cast<char>('a' + engenheiros[i]->getMaquina()->getLinha())
+                          << static_cast<char>('a' + engenheiros[i]->getMaquina()->getColuna())
+                          << '\n';
+            }
+        }
+    }
+
+        std::cout << "Envios para a Terra: ainda nao implementados nesta etapa.\n";
 
     std::cout << "\nResumo do ultimo instante:\n";
 
@@ -746,7 +941,7 @@ bool Fabrica::avancar(
                 registaEvento(mensagem);
             }
         }
-
+        pagaSalarios();
         mostra(ecra);
     }
 

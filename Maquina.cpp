@@ -1,17 +1,38 @@
 #include "Maquina.h"
 #include <sstream>
 #include "Itens.h"
+#include "Settings.h"
 
-Maquina::Maquina(
-    int linha,
-    int coluna,
-    char direcao,
-    int custo
-)
+Maquina::Maquina(int linha, int coluna, char direcao, int custo)
     : linha(linha),
       coluna(coluna),
       direcao(direcao),
-      custo(custo) {
+      custo(custo),
+      numeroEngenheiros(0) {
+}
+
+int Maquina::getNumeroEngenheiros() const {
+    return numeroEngenheiros;
+}
+
+void Maquina::alteraEngenheiros(int variacao) {
+    numeroEngenheiros += variacao;
+
+    if (numeroEngenheiros < 0) {
+        numeroEngenheiros = 0;
+    }
+}
+
+int Maquina::duracaoEfetiva(int duracaoBase) const {
+    const int duracao =
+        duracaoBase -
+        numeroEngenheiros * Settings::engenheiro_reducao_duracao;
+
+    if (duracao < Settings::maquina_duracao_minima) {
+        return Settings::maquina_duracao_minima;
+    }
+
+    return duracao;
 }
 
 int Maquina::getLinha() const {

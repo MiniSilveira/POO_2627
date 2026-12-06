@@ -69,6 +69,8 @@ bool fabricaCriada(const Fabrica &fabrica) {
         std::cout
             << "Maquina:\n"
             << maquina->getDescricao();
+        std::cout << "Engenheiros associados: "
+          << fabrica.engenheirosDe(maquina) << '\n';
     } else {
         std::cout << "Maquina: nenhuma\n";
     }
@@ -810,22 +812,20 @@ std::string ComandoContrata::getAjuda() const {
         "Sintaxe: contrata <nome>\n"
         "O nome identifica o novo engenheiro e pode ser repetido.\n"
         "Nesta versao, deve ser indicado numa unica palavra.\n"
-        "Acao prevista: contratar um engenheiro livre,\n"
-        "com identificador automatico e unico.\n"
-        "A contratacao e o salario usam os valores de Settings.\n"
-        "Falha se nao existir fabrica ou nao houver creditos\n"
-        "suficientes para a contratacao.\n"
-        "Nesta etapa, apenas valida os parametros;\n"
-        "nao cria engenheiros nem desconta creditos.\n"
+        "Contrata um engenheiro livre, com identificador automatico e unico.\n"
+        "A contratacao desconta o custo definido em Settings e o\n"
+        "engenheiro recebe depois um salario por instante.\n"
+        "Falha se nao existir fabrica ou nao houver creditos suficientes.\n"
         "Exemplo: contrata joaquim\n";
 }
 
 ResultadoComando ComandoContrata::executa(
-    const std::string *argumentos, int numArgumentos,
+    const std::string *argumentos,
+    int numArgumentos,
     Fabrica &fabrica,
-    Ecra &
+    Ecra &ecra
 ) {
-    if (numArgumentos != 1 || argumentos[0].empty()) {
+    if (numArgumentos != 1) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
     }
@@ -834,36 +834,42 @@ ResultadoComando ComandoContrata::executa(
         return ResultadoComando::Erro;
     }
 
-    return informarAcaoPendente(getNome());
+    std::string erro;
+    int id = 0;
+
+    if (!fabrica.contratar(argumentos[0], id, erro)) {
+        std::cout << erro << '\n';
+        return ResultadoComando::Erro;
+    }
+
+    std::cout << "Engenheiro " << argumentos[0]
+              << " contratado com o id " << id << ".\n";
+
+    fabrica.mostra(ecra);
+    return ResultadoComando::Sucesso;
+
+
 }
-
-// --------------------------------------------------
-// atribui
-// --------------------------------------------------
-
 std::string ComandoAtribui::getNome() const {
     return "atribui";
 }
-
 std::string ComandoAtribui::getAjuda() const {
     return
         "Sintaxe: atribui <id> <lc>\n"
         "id e um inteiro positivo que identifica um engenheiro.\n"
         "lc sao duas letras minusculas: linha e coluna.\n"
-        "Acao prevista: associar o engenheiro a essa maquina,\n"
-        "desfazendo uma eventual associacao anterior.\n"
+        "Associa o engenheiro a maquina dessa posicao. Se ja estava\n"
+        "associado a outra maquina, passa para a nova.\n"
         "Falha se nao existir fabrica, engenheiro ou maquina,\n"
         "ou se os parametros forem invalidos.\n"
-        "Nesta etapa, valida o formato do id e a posicao da maquina;\n"
-        "a existencia do engenheiro ainda nao e verificada\n"
-        "e nenhuma associacao e alterada.\n"
         "Exemplo: atribui 1 aa\n";
 }
 
 ResultadoComando ComandoAtribui::executa(
-    const std::string *argumentos, int numArgumentos,
+    const std::string *argumentos,
+    int numArgumentos,
     Fabrica &fabrica,
-    Ecra &
+    Ecra &ecra
 ) {
     if (numArgumentos != 2) {
         std::cout << getAjuda();
@@ -889,22 +895,19 @@ ResultadoComando ComandoAtribui::executa(
         return ResultadoComando::Erro;
     }
 
-    if (!fabrica.posicaoValida(linha, coluna)) {
-        std::cout << "Posicao fora da fabrica.\n";
+    std::string erro;
+
+    if (!fabrica.atribuir(id, linha, coluna, erro)) {
+        std::cout << erro << '\n';
         return ResultadoComando::Erro;
     }
 
-    if (fabrica.getMaquina(linha, coluna) == nullptr) {
-        std::cout << "Nao existe nenhuma maquina nessa posicao.\n";
-        return ResultadoComando::Erro;
-    }
+    std::cout << "Engenheiro " << id
+              << " atribuido a maquina em " << argumentos[1] << ".\n";
 
-    return informarAcaoPendente(getNome());
+    fabrica.mostra(ecra);
+    return ResultadoComando::Sucesso;
 }
-
-// --------------------------------------------------
-// despede
-// --------------------------------------------------
 
 std::string ComandoDespede::getNome() const {
     return "despede";
@@ -914,19 +917,18 @@ std::string ComandoDespede::getAjuda() const {
     return
         "Sintaxe: despede <id>\n"
         "id e um inteiro positivo que identifica um engenheiro.\n"
-        "Acao prevista: retirar o engenheiro da fabrica,\n"
-        "eliminar a sua associacao e deixar de pagar o seu salario.\n"
+        "Retira o engenheiro da fabrica, desfaz a sua associacao\n"
+        "e deixa de pagar o seu salario.\n"
         "Falha se nao existir fabrica, se o id for invalido\n"
         "ou se nao existir um engenheiro com esse identificador.\n"
-        "Nesta etapa, apenas valida o formato do id;\n"
-        "nao verifica a existencia nem remove engenheiros.\n"
         "Exemplo: despede 1\n";
 }
 
 ResultadoComando ComandoDespede::executa(
-    const std::string *argumentos, int numArgumentos,
+    const std::string *argumentos,
+    int numArgumentos,
     Fabrica &fabrica,
-    Ecra &
+    Ecra &ecra
 ) {
     if (numArgumentos != 1) {
         std::cout << getAjuda();
@@ -944,7 +946,17 @@ ResultadoComando ComandoDespede::executa(
         return ResultadoComando::Erro;
     }
 
-    return informarAcaoPendente(getNome());
+    std::string erro;
+
+    if (!fabrica.despedir(id, erro)) {
+        std::cout << erro << '\n';
+        return ResultadoComando::Erro;
+    }
+
+    std::cout << "Engenheiro " << id << " despedido.\n";
+
+    fabrica.mostra(ecra);
+    return ResultadoComando::Sucesso;
 }
 
 // --------------------------------------------------
