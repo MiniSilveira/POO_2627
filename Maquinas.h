@@ -78,8 +78,6 @@ public:
 private:
     Item **itens;
     int *instantes;
-    std::size_t capacidade;
-    std::size_t inicio;
     std::size_t numeroItens;
 
     void aumentaCapacidade();

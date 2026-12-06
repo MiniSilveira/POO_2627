@@ -85,6 +85,13 @@ private:
     void libertaGrelha();
     void colocarElementosAleatorios();
 
+    void colocarTipo(
+    TipoTerreno tipo,
+    int numero,
+    const int *posicoes,
+    int &proximaPosicao
+);
+
     void adicionaMaquina(Maquina *nova);
     void registaEvento(const std::string &mensagem);
 };

@@ -5,18 +5,96 @@
 
 
 
-#include <algorithm>
+
 #include <fstream>
-#include <random>
 #include <sstream>
 #include <string>
-#include <vector>
 #include <iostream>
 #include <limits>
 
 // --------------------------------------------------
 // Construtor
 // --------------------------------------------------
+
+namespace {
+
+    int quantidadeDeposito() {
+        return Settings::deposito_quantidade_min +
+               std::rand() % (Settings::deposito_quantidade_max -
+                              Settings::deposito_quantidade_min + 1);
+    }
+
+    bool validaMapa(
+        const std::string &nomeFicheiro,
+        int &novasLinhas,
+        int &novasColunas
+    ) {
+        std::ifstream ficheiro(nomeFicheiro);
+
+        if (!ficheiro.is_open()) {
+            return false;
+        }
+
+        std::string linhaTexto;
+
+        if (!std::getline(ficheiro, linhaTexto)) {
+            return false;
+        }
+
+        std::istringstream cabecalho(linhaTexto);
+        std::string excesso;
+
+        if (!(cabecalho >> novasLinhas >> novasColunas)) {
+            return false;
+        }
+
+
+        if (cabecalho >> excesso) {
+            return false;
+        }
+
+        if (novasLinhas <= 0 || novasColunas <= 0 ||
+            novasLinhas > Settings::fabrica_max_linhas ||
+            novasColunas > Settings::fabrica_max_colunas) {
+            return false;
+            }
+
+        for (int l = 0; l < novasLinhas; ++l) {
+            if (!std::getline(ficheiro, linhaTexto)) {
+                return false;
+            }
+
+            if (!linhaTexto.empty() && linhaTexto.back() == '\r') {
+                linhaTexto.pop_back();
+            }
+
+            if (static_cast<int>(linhaTexto.size()) != novasColunas) {
+                return false;
+            }
+
+            for (std::size_t i = 0; i < linhaTexto.size(); ++i) {
+                const char simbolo = linhaTexto[i];
+
+                if (simbolo != '.' && simbolo != '#' &&
+                    simbolo != '%' && simbolo != '$' &&
+                    simbolo != '~') {
+                    return false;
+                    }
+            }
+        }
+
+
+        while (std::getline(ficheiro, linhaTexto)) {
+            if (linhaTexto.find_first_not_of(" \t\r") !=
+                std::string::npos) {
+                return false;
+                }
+        }
+
+        return !ficheiro.bad();
+    }
+
+}
 
 Fabrica::Fabrica()
     : linhas(0),
@@ -97,63 +175,59 @@ bool Fabrica::criar(int novasLinhas, int novasColunas) {
     return true;
 }
 
+void Fabrica::colocarTipo(
+    TipoTerreno tipo,
+    int numero,
+    const int *posicoes,
+    int &proximaPosicao
+) {
+    for (int i = 0; i < numero; ++i) {
+        const int indice = posicoes[proximaPosicao];
+        ++proximaPosicao;
+
+        const int linha = indice / colunas;
+        const int coluna = indice % colunas;
+
+        if (tipo == TipoTerreno::Cratera) {
+            grelha[linha][coluna] = Terreno(tipo);
+        } else {
+            grelha[linha][coluna].setDeposito(tipo, quantidadeDeposito());
+        }
+    }
+}
+
 void Fabrica::colocarElementosAleatorios() {
-    std::random_device rd;
-    std::mt19937 gerador(rd());
+    const int total = linhas * colunas;
+    int *posicoes = new int[total];
 
-    std::vector<int> posicoes;
-
-    for (int i = 0; i < linhas * colunas; ++i) {
-        posicoes.push_back(i);
+    for (int i = 0; i < total; ++i) {
+        posicoes[i] = i;
     }
 
-    std::shuffle(posicoes.begin(), posicoes.end(), gerador);
-
-    std::uniform_int_distribution<int> distQuantidade(
-        Settings::deposito_quantidade_min,
-        Settings::deposito_quantidade_max
-    );
+    // Baralhar as posicoes (Fisher-Yates)
+    for (int i = total - 1; i > 0; --i) {
+        const int j = std::rand() % (i + 1);
+        const int temporario = posicoes[i];
+        posicoes[i] = posicoes[j];
+        posicoes[j] = temporario;
+    }
 
     int proximaPosicao = 0;
 
-    auto colocar = [&](TipoTerreno tipo, int numero) {
-        for (int i = 0; i < numero; ++i) {
-            const int indice = posicoes[proximaPosicao];
-            ++proximaPosicao;
+    colocarTipo(TipoTerreno::Cratera,
+                Settings::fabrica_num_crateras,
+                posicoes, proximaPosicao);
+    colocarTipo(TipoTerreno::DepositoFerro,
+                Settings::fabrica_num_depositos_ferro,
+                posicoes, proximaPosicao);
+    colocarTipo(TipoTerreno::DepositoSilicio,
+                Settings::fabrica_num_depositos_silicio,
+                posicoes, proximaPosicao);
+    colocarTipo(TipoTerreno::DepositoGelo,
+                Settings::fabrica_num_depositos_gelo,
+                posicoes, proximaPosicao);
 
-            const int linha = indice / colunas;
-            const int coluna = indice % colunas;
-
-            if (tipo == TipoTerreno::Cratera) {
-                grelha[linha][coluna] = Terreno(tipo);
-            } else {
-                grelha[linha][coluna].setDeposito(
-                    tipo,
-                    distQuantidade(gerador)
-                );
-            }
-        }
-    };
-
-    colocar(
-        TipoTerreno::Cratera,
-        Settings::fabrica_num_crateras
-    );
-
-    colocar(
-        TipoTerreno::DepositoFerro,
-        Settings::fabrica_num_depositos_ferro
-    );
-
-    colocar(
-        TipoTerreno::DepositoSilicio,
-        Settings::fabrica_num_depositos_silicio
-    );
-
-    colocar(
-        TipoTerreno::DepositoGelo,
-        Settings::fabrica_num_depositos_gelo
-    );
+    delete[] posicoes;
 }
 
 // --------------------------------------------------
@@ -165,6 +239,15 @@ bool Fabrica::carregar(const std::string &nomeFicheiro) {
         return false;
     }
 
+    int novasLinhas = 0;
+    int novasColunas = 0;
+
+    // Primeira passagem: valida tudo sem alterar a fabrica.
+    if (!validaMapa(nomeFicheiro, novasLinhas, novasColunas)) {
+        return false;
+    }
+
+    // Segunda passagem: preenche a grelha.
     std::ifstream ficheiro(nomeFicheiro);
 
     if (!ficheiro.is_open()) {
@@ -177,112 +260,35 @@ bool Fabrica::carregar(const std::string &nomeFicheiro) {
         return false;
     }
 
-    std::istringstream cabecalho(linhaTexto);
+    inicializarGrelha(novasLinhas, novasColunas);
 
-    int novasLinhas = 0;
-    int novasColunas = 0;
-    std::string excesso;
+    for (int l = 0; l < linhas; ++l) {
+        std::getline(ficheiro, linhaTexto);
 
-    if (!(cabecalho >> novasLinhas >> novasColunas)) {
-        return false;
-    }
-
-    // A primeira linha só pode conter as duas dimensões.
-    if (cabecalho >> excesso) {
-        return false;
-    }
-
-    if (novasLinhas <= 0 || novasColunas <= 0 ||
-        novasLinhas > Settings::fabrica_max_linhas ||
-        novasColunas > Settings::fabrica_max_colunas) {
-        return false;
-    }
-
-    std::vector<std::string> mapa;
-
-    for (int l = 0; l < novasLinhas; ++l) {
-        if (!std::getline(ficheiro, linhaTexto)) {
-            return false;
-        }
-
-        // Aceita também ficheiros com terminações de linha CRLF.
         if (!linhaTexto.empty() && linhaTexto.back() == '\r') {
             linhaTexto.pop_back();
         }
 
-        if (static_cast<int>(linhaTexto.size()) != novasColunas) {
-            return false;
-        }
-
-        for (char simbolo : linhaTexto) {
-            if (simbolo != '.' &&
-                simbolo != '#' &&
-                simbolo != '%' &&
-                simbolo != '$' &&
-                simbolo != '~') {
-                return false;
-            }
-        }
-
-        mapa.push_back(linhaTexto);
-    }
-
-    // Depois do mapa, só são aceites linhas em branco.
-    while (std::getline(ficheiro, linhaTexto)) {
-        if (linhaTexto.find_first_not_of(" \t\r") !=
-            std::string::npos) {
-            return false;
-        }
-    }
-
-    if (ficheiro.bad()) {
-        return false;
-    }
-
-    // A fábrica só é alterada depois de validar todo o ficheiro.
-    inicializarGrelha(novasLinhas, novasColunas);
-
-    std::random_device rd;
-    std::mt19937 gerador(rd());
-
-    std::uniform_int_distribution<int> distQuantidade(
-        Settings::deposito_quantidade_min,
-        Settings::deposito_quantidade_max
-    );
-
-    for (int l = 0; l < linhas; ++l) {
         for (int c = 0; c < colunas; ++c) {
-            const char simbolo = mapa[l][c];
-
-            switch (simbolo) {
+            switch (linhaTexto[c]) {
                 case '.':
                     grelha[l][c] = Terreno(TipoTerreno::Solo);
-                    break;
-
+                break;
                 case '#':
                     grelha[l][c] = Terreno(TipoTerreno::Cratera);
-                    break;
-
+                break;
                 case '%':
                     grelha[l][c].setDeposito(
-                        TipoTerreno::DepositoFerro,
-                        distQuantidade(gerador)
-                    );
-                    break;
-
+                        TipoTerreno::DepositoFerro, quantidadeDeposito());
+                break;
                 case '$':
                     grelha[l][c].setDeposito(
-                        TipoTerreno::DepositoSilicio,
-                        distQuantidade(gerador)
-                    );
-                    break;
-
+                        TipoTerreno::DepositoSilicio, quantidadeDeposito());
+                break;
                 case '~':
                     grelha[l][c].setDeposito(
-                        TipoTerreno::DepositoGelo,
-                        distQuantidade(gerador)
-                    );
-                    break;
+                        TipoTerreno::DepositoGelo, quantidadeDeposito());
+                break;
             }
         }
     }

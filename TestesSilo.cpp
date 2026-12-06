@@ -4,6 +4,8 @@
 #include "Settings.h"
 #include <iostream>
 #include <string>
+#include <cstdlib>
+#include <ctime>
 
 namespace {
 int falhas = 0;
@@ -156,13 +158,90 @@ void testarPerdas() {
     std::cout << "Perdas observadas: " << perdas << "/100; configuracao: "
               << Settings::silo_prob_perda << "% (nao se exige uma contagem exata com 20%).\n";
 }
+
+void testarSiloVazio() {
+    Silo silo(0, 0, 'd');
+
+    verificar(silo.getNumeroItens() == 0, "Silo novo esta vazio");
+    verificar(silo.consultaPrimeiro() == nullptr,
+              "Consulta de Silo vazio devolve nulo");
+    verificar(silo.itemParaEntregar(5) == nullptr,
+              "Silo vazio nao tem item para entregar");
+    verificar(silo.retiraItem() == nullptr,
+              "Retirar de Silo vazio devolve nulo");
+    verificar(silo.atua(5).empty(),
+              "Atuar num Silo vazio nao faz nada");
+    verificar(silo.getDescricao().find("vazio") != std::string::npos,
+              "Descricao de Silo vazio indica vazio");
+
+    Transportador destino(0, 1, 'd');
+
+    verificar(!silo.tentaEntregar(destino, 5),
+              "Silo vazio nao entrega ao vizinho");
+    verificar(destino.getDescricao().find("vazio") != std::string::npos,
+              "Destino continua vazio");
 }
 
+void testarCrescimentoEOrdemCircular() {
+    Silo silo(0, 0, 'd');
+    Item *esperados[7];
+
+    for (int i = 0; i < 3; ++i) {
+        esperados[i] = new MinerioFerro();
+        silo.recebe(esperados[i], i);
+    }
+
+    verificar(silo.consultaPrimeiro() == esperados[0],
+              "Primeiro item e o mais antigo");
+
+    Item *retirado = silo.retiraItem();
+    verificar(retirado == esperados[0], "Saida 1 respeita FIFO");
+    delete retirado;
+
+    retirado = silo.retiraItem();
+    verificar(retirado == esperados[1], "Saida 2 respeita FIFO");
+    delete retirado;
+
+    // O inicio do array esta deslocado. Estes 4 itens forcam
+    // a volta ao inicio e o crescimento do array.
+    for (int i = 3; i < 7; ++i) {
+        esperados[i] = new Gelo();
+        silo.recebe(esperados[i], i);
+    }
+
+    verificar(silo.getNumeroItens() == 5,
+              "Contador correto apos volta e crescimento");
+
+    bool ordemCorreta = true;
+
+    for (int i = 2; i < 7; ++i) {
+        retirado = silo.retiraItem();
+
+        if (retirado != esperados[i]) {
+            ordemCorreta = false;
+        }
+
+        delete retirado;
+    }
+
+    verificar(ordemCorreta, "Ordem FIFO mantida apos volta e crescimento");
+    verificar(silo.getNumeroItens() == 0, "Silo fica vazio no fim");
+    verificar(silo.retiraItem() == nullptr,
+              "Silo esvaziado devolve nulo");
+}
+}
+
+
 int main() {
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
+
     testarFila();
     testarTransferencias();
     testarDestruicaoEVenda();
     testarPerdas();
+    testarSiloVazio();
+    testarCrescimentoEOrdemCircular();
+
     std::cout << "\nFalhas detetadas: " << falhas << '\n';
     return falhas == 0 ? 0 : 1;
 }

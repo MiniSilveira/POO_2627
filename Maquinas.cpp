@@ -156,90 +156,86 @@ Silo::Silo(int linha, int coluna, char direcao)
     : Maquina(linha, coluna, direcao, Settings::silo_custo),
       itens(nullptr),
       instantes(nullptr),
-      capacidade(0),
-      inicio(0),
       numeroItens(0) {
 }
 
 Silo::~Silo() {
     for (std::size_t i = 0; i < numeroItens; ++i) {
-        delete itens[(inicio + i) % capacidade];
+        delete itens[i];
     }
     delete[] itens;
     delete[] instantes;
-}
-
-void Silo::aumentaCapacidade() {
-    std::size_t nova = (capacidade == 0) ? 4 : capacidade * 2;
-    Item **novosItens = new Item *[nova];
-    int *novosInstantes = new int[nova];
-
-    for (std::size_t i = 0; i < numeroItens; ++i) {
-        std::size_t pos = (inicio + i) % capacidade;
-        novosItens[i] = itens[pos];
-        novosInstantes[i] = instantes[pos];
-    }
-
-    delete[] itens;
-    delete[] instantes;
-    itens = novosItens;
-    instantes = novosInstantes;
-    capacidade = nova;
-    inicio = 0;
-}
-
-char Silo::getSimbolo() const {
-    return 'S';
-}
-
-std::string Silo::getNome() const {
-    return "silo";
-}
-
-bool Silo::aceita(const Item &) const {
-    return true;
 }
 
 bool Silo::recebe(Item *item, int instante) {
     if (item == nullptr || instante < 0) {
         return false;
     }
-    if (numeroItens == capacidade) {
-        aumentaCapacidade();
-    }
-    std::size_t pos = (inicio + numeroItens) % capacidade;
-    itens[pos] = item;
-    instantes[pos] = instante;
-    ++numeroItens;
-    return true;
-}
 
-Item *Silo::itemParaEntregar(int instante) const {
-    if (numeroItens == 0 || instante <= instantes[inicio]) {
-        return nullptr;
+    Item **novosItens = new Item *[numeroItens + 1];
+    int *novosInstantes = new int[numeroItens + 1];
+
+    for (std::size_t i = 0; i < numeroItens; ++i) {
+        novosItens[i] = itens[i];
+        novosInstantes[i] = instantes[i];
     }
-    return itens[inicio];
+
+    novosItens[numeroItens] = item;
+    novosInstantes[numeroItens] = instante;
+
+    delete[] itens;
+    delete[] instantes;
+
+    itens = novosItens;
+    instantes = novosInstantes;
+    ++numeroItens;
+
+    return true;
 }
 
 Item *Silo::retiraItem() {
     if (numeroItens == 0) {
         return nullptr;
     }
-    Item *item = itens[inicio];
-    itens[inicio] = nullptr;
-    inicio = (inicio + 1) % capacidade;
-    --numeroItens;
-    if (numeroItens == 0) {
-        inicio = 0;
+
+    Item *retirado = itens[0];
+
+    if (numeroItens == 1) {
+        delete[] itens;
+        delete[] instantes;
+        itens = nullptr;
+        instantes = nullptr;
+        numeroItens = 0;
+        return retirado;
     }
-    return item;
+
+    Item **novosItens = new Item *[numeroItens - 1];
+    int *novosInstantes = new int[numeroItens - 1];
+
+    for (std::size_t i = 1; i < numeroItens; ++i) {
+        novosItens[i - 1] = itens[i];
+        novosInstantes[i - 1] = instantes[i];
+    }
+
+    delete[] itens;
+    delete[] instantes;
+
+    itens = novosItens;
+    instantes = novosInstantes;
+    --numeroItens;
+
+    return retirado;
+}
+
+Item *Silo::itemParaEntregar(int instante) const {
+    if (numeroItens == 0 || instante <= instantes[0]) {
+        return nullptr;
+    }
+    return itens[0];
 }
 
 const Item *Silo::consultaPrimeiro() const {
-    if (numeroItens == 0) {
-        return nullptr;
-    }
-    return itens[inicio];
+    return numeroItens == 0 ? nullptr : itens[0];
 }
 
 std::size_t Silo::getNumeroItens() const {
@@ -263,13 +259,13 @@ std::string Silo::getDescricao() const {
         texto << "Conteudo: vazio\n";
     } else {
         texto << "Conteudo, do mais antigo para o mais recente:\n";
+
         for (std::size_t i = 0; i < numeroItens; ++i) {
-            std::size_t pos = (inicio + i) % capacidade;
             texto
-                << "  " << itens[pos]->getNome()
-                << " [" << itens[pos]->getSimbolo() << "]"
-                << " - valor: " << itens[pos]->getValor()
-                << " - recebido no instante: " << instantes[pos]
+                << "  " << itens[i]->getNome()
+                << " [" << itens[i]->getSimbolo() << "]"
+                << " - valor: " << itens[i]->getValor()
+                << " - recebido no instante: " << instantes[i]
                 << '\n';
         }
     }
@@ -284,7 +280,7 @@ std::string Silo::getDescricao() const {
 }
 
 std::string Silo::atua(int instante) {
-    if (numeroItens == 0 || instantes[inicio] >= instante) {
+    if (numeroItens == 0 || instantes[0] >= instante) {
         return "";
     }
 
