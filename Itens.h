@@ -26,6 +26,8 @@ class MateriaPrima : public Item {
 public:
     bool eMateriaPrima() const override;
 
+    virtual Item *refina() const = 0;
+
 protected:
     MateriaPrima(
         const std::string &nome,
@@ -46,16 +48,19 @@ protected:
 class MinerioFerro : public MateriaPrima {
 public:
     MinerioFerro();
+    Item *refina() const override;
 };
 
 class SilicioBruto : public MateriaPrima {
 public:
     SilicioBruto();
+    Item *refina() const override;
 };
 
 class Gelo : public MateriaPrima {
 public:
     Gelo();
+    Item *refina() const override;
 };
 
 class PlacaFerro : public Produto {

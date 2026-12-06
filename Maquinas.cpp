@@ -1,5 +1,6 @@
 #include "Maquinas.h"
 #include "Settings.h"
+#include "Terreno.h"
 
 #include <cstdlib>
 #include <sstream>
@@ -7,7 +8,15 @@
 // Perfuradora
 
 Perfuradora::Perfuradora(int linha, int coluna, char direcao)
-    : Maquina(linha, coluna, direcao, Settings::perfuradora_custo) {
+    : Maquina(linha, coluna, direcao, Settings::perfuradora_custo),
+      item(nullptr),
+      instanteProducao(-1),
+      progresso(0),
+      melhorias(0) {
+}
+
+Perfuradora::~Perfuradora() {
+    delete item;
 }
 
 char Perfuradora::getSimbolo() const {
@@ -16,6 +25,115 @@ char Perfuradora::getSimbolo() const {
 
 std::string Perfuradora::getNome() const {
     return "perfuradora";
+}
+
+int Perfuradora::probabilidadePerda() const {
+    const int probabilidade =
+        Settings::perfuradora_prob_perda -
+        melhorias * Settings::perfuradora_melhoria_reducao_prob;
+
+    return probabilidade < 0 ? 0 : probabilidade;
+}
+
+Item *Perfuradora::itemParaEntregar(int instante) const {
+    if (item == nullptr || instante <= instanteProducao) {
+        return nullptr;
+    }
+
+    return item;
+}
+
+Item *Perfuradora::retiraItem() {
+    Item *retirado = item;
+
+    item = nullptr;
+    instanteProducao = -1;
+
+    return retirado;
+}
+
+std::string Perfuradora::atua(int instante, Terreno &terreno) {
+    if (item != nullptr) {
+        return "";
+    }
+
+    if (!terreno.eDeposito()) {
+        progresso = 0;
+        return "";
+    }
+
+    ++progresso;
+
+    if (progresso < duracaoEfetiva(Settings::perfuradora_periodo)) {
+        return "";
+    }
+
+    progresso = 0;
+
+    Item *extraido = nullptr;
+
+    switch (terreno.getTipo()) {
+        case TipoTerreno::DepositoFerro:
+            extraido = new MinerioFerro();
+            break;
+        case TipoTerreno::DepositoSilicio:
+            extraido = new SilicioBruto();
+            break;
+        case TipoTerreno::DepositoGelo:
+            extraido = new Gelo();
+            break;
+        default:
+            return "";
+    }
+
+    terreno.retiraUnidade();
+    const bool esgotado = !terreno.eDeposito();
+
+    std::ostringstream mensagem;
+
+    if (std::rand() % 100 < probabilidadePerda()) {
+        mensagem << "Perfuradora " << getPosicaoTexto() << ": "
+                 << extraido->getNome() << " perdeu-se na extracao";
+        delete extraido;
+    } else {
+        item = extraido;
+        instanteProducao = instante;
+        mensagem << "Perfuradora " << getPosicaoTexto()
+                 << " extraiu " << item->getNome();
+    }
+
+    if (esgotado) {
+        mensagem << "; deposito esgotado em " << getPosicaoTexto();
+    }
+
+    return mensagem.str();
+}
+
+std::string Perfuradora::getDescricao() const {
+    std::ostringstream texto;
+
+    texto
+        << "Tipo: " << getNome() << '\n'
+        << "Posicao: " << getPosicaoTexto() << '\n'
+        << "Direcao: " << getDirecao() << '\n'
+        << "Custo de compra: " << getCusto() << '\n';
+
+    if (item == nullptr) {
+        texto << "Conteudo: vazio\n";
+    } else {
+        texto << "Conteudo: " << item->getNome()
+              << " [" << item->getSimbolo() << "]\n"
+              << "Valor: " << item->getValor() << '\n'
+              << "Extraido no instante: " << instanteProducao << '\n';
+    }
+
+    texto
+        << "Progresso da extracao: " << progresso << "/"
+        << duracaoEfetiva(Settings::perfuradora_periodo) << '\n'
+        << "Probabilidade de perda: " << probabilidadePerda() << "%\n"
+        << "Melhorias: " << melhorias << '\n';
+
+    return texto.str();
 }
 
 // Transportador
@@ -120,10 +238,18 @@ std::string Transportador::getDescricao() const {
     return texto.str();
 }
 
-// Refinaria
-
 Refinaria::Refinaria(int linha, int coluna, char direcao)
-    : Maquina(linha, coluna, direcao, Settings::refinaria_custo) {
+    : Maquina(linha, coluna, direcao, Settings::refinaria_custo),
+      entrada(nullptr),
+      produto(nullptr),
+      instanteRececao(-1),
+      instanteProducao(-1),
+      progresso(0) {
+}
+
+Refinaria::~Refinaria() {
+    delete entrada;
+    delete produto;
 }
 
 char Refinaria::getSimbolo() const {
@@ -134,18 +260,187 @@ std::string Refinaria::getNome() const {
     return "refinaria";
 }
 
+bool Refinaria::aceita(const Item &item) const {
+    return item.eMateriaPrima() && entrada == nullptr && produto == nullptr;
+}
+
+bool Refinaria::recebe(Item *novoItem, int instante) {
+    if (novoItem == nullptr || instante < 0 || !aceita(*novoItem)) {
+        return false;
+    }
+
+    // aceita() garante que e uma materia-prima.
+    entrada = static_cast<MateriaPrima *>(novoItem);
+    instanteRececao = instante;
+    progresso = 0;
+
+    return true;
+}
+
+Item *Refinaria::itemParaEntregar(int instante) const {
+    if (produto == nullptr || instante <= instanteProducao) {
+        return nullptr;
+    }
+
+    return produto;
+}
+
+Item *Refinaria::retiraItem() {
+    Item *retirado = produto;
+
+    produto = nullptr;
+    instanteProducao = -1;
+
+    return retirado;
+}
+
+std::string Refinaria::atua(int instante, Terreno &) {
+    if (entrada == nullptr || instante <= instanteRececao) {
+        return "";
+    }
+
+    ++progresso;
+
+    if (progresso < duracaoEfetiva(Settings::refinaria_duracao)) {
+        return "";
+    }
+
+    produto = entrada->refina();
+    delete entrada;
+    entrada = nullptr;
+
+    instanteProducao = instante;
+    progresso = 0;
+
+    return "Refinaria " + getPosicaoTexto() +
+           " produziu " + produto->getNome();
+}
+
+std::string Refinaria::getDescricao() const {
+    std::ostringstream texto;
+
+    texto
+        << "Tipo: " << getNome() << '\n'
+        << "Posicao: " << getPosicaoTexto() << '\n'
+        << "Direcao: " << getDirecao() << '\n'
+        << "Custo de compra: " << getCusto() << '\n';
+
+    if (entrada != nullptr) {
+        texto << "Em transformacao: " << entrada->getNome()
+              << " (" << progresso << "/"
+              << duracaoEfetiva(Settings::refinaria_duracao) << ")\n";
+    } else if (produto != nullptr) {
+        texto << "Produto por entregar: " << produto->getNome()
+              << " [" << produto->getSimbolo() << "]\n";
+    } else {
+        texto << "Conteudo: vazio\n";
+    }
+
+    return texto.str();
+}
+
 // Oficina
 
-Oficina::Oficina(int linha, int coluna, char direcao)
-    : Maquina(linha, coluna, direcao, Settings::oficina_custo) {
+Lancador::Lancador(int linha, int coluna, char direcao)
+    : Maquina(linha, coluna, direcao, Settings::lancador_custo),
+      item(nullptr),
+      lancado(nullptr),
+      instanteRececao(-1),
+      ultimoLancamento(-Settings::lancador_recarga),
+      melhorias(0) {
 }
 
-char Oficina::getSimbolo() const {
-    return 'O';
+Lancador::~Lancador() {
+    delete item;
+    delete lancado;
 }
 
-std::string Oficina::getNome() const {
-    return "oficina";
+char Lancador::getSimbolo() const {
+    return 'L';
+}
+
+std::string Lancador::getNome() const {
+    return "lancador";
+}
+
+int Lancador::probabilidadePerda() const {
+    const int probabilidade =
+        Settings::lancador_prob_perda -
+        melhorias * Settings::lancador_melhoria_reducao_prob;
+
+    return probabilidade < 0 ? 0 : probabilidade;
+}
+
+bool Lancador::aceita(const Item &) const {
+    return item == nullptr;
+}
+
+bool Lancador::recebe(Item *novoItem, int instante) {
+    if (novoItem == nullptr || instante < 0 || !aceita(*novoItem)) {
+        return false;
+    }
+
+    item = novoItem;
+    instanteRececao = instante;
+
+    return true;
+}
+
+Item *Lancador::recolheLancado() {
+    Item *entregue = lancado;
+    lancado = nullptr;
+    return entregue;
+}
+
+std::string Lancador::atua(int instante, Terreno &) {
+    if (item == nullptr || instante <= instanteRececao) {
+        return "";
+    }
+
+    if (instante - ultimoLancamento <
+        duracaoEfetiva(Settings::lancador_recarga)) {
+        return "";
+    }
+
+    Item *disparado = item;
+    item = nullptr;
+    ultimoLancamento = instante;
+
+    if (std::rand() % 100 < probabilidadePerda()) {
+        std::string mensagem = "Lancador " + getPosicaoTexto() + ": " +
+                               disparado->getNome() +
+                               " perdeu-se no lancamento";
+        delete disparado;
+        return mensagem;
+    }
+
+    lancado = disparado;
+    return "";
+}
+
+std::string Lancador::getDescricao() const {
+    std::ostringstream texto;
+
+    texto
+        << "Tipo: " << getNome() << '\n'
+        << "Posicao: " << getPosicaoTexto() << '\n'
+        << "Direcao: " << getDirecao() << " (irrelevante)\n"
+        << "Custo de compra: " << getCusto() << '\n';
+
+    if (item == nullptr) {
+        texto << "Conteudo: vazio\n";
+    } else {
+        texto << "Item por lancar: " << item->getNome()
+              << " [" << item->getSimbolo() << "]\n";
+    }
+
+    texto
+        << "Recarga: " << duracaoEfetiva(Settings::lancador_recarga)
+        << " instantes\n"
+        << "Probabilidade de perda: " << probabilidadePerda() << "%\n"
+        << "Melhorias: " << melhorias << '\n';
+
+    return texto.str();
 }
 
 // --------------------------------------------------
@@ -290,7 +585,7 @@ std::string Silo::getDescricao() const {
     return texto.str();
 }
 
-std::string Silo::atua(int instante) {
+std::string Silo::atua(int instante, Terreno &) {
     if (numeroItens == 0 || instantes[0] >= instante) {
         return "";
     }
@@ -314,16 +609,14 @@ std::string Silo::atua(int instante) {
     return mensagem.str();
 }
 
-// Lancador
-
-Lancador::Lancador(int linha, int coluna, char direcao)
-    : Maquina(linha, coluna, direcao, Settings::lancador_custo) {
+Oficina::Oficina(int linha, int coluna, char direcao)
+    : Maquina(linha, coluna, direcao, Settings::oficina_custo) {
 }
 
-char Lancador::getSimbolo() const {
-    return 'L';
+char Oficina::getSimbolo() const {
+    return 'O';
 }
 
-std::string Lancador::getNome() const {
-    return "lancador";
+std::string Oficina::getNome() const {
+    return "oficina";
 }

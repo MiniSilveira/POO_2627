@@ -78,6 +78,9 @@ private:
     int colunas;
     int creditos;
     int instante;
+    int enviados[7];
+
+
 
     Terreno **grelha;
 
@@ -97,6 +100,7 @@ private:
     void inicializarGrelha(int novasLinhas, int novasColunas);
     void libertaGrelha();
     void colocarElementosAleatorios();
+    void registaEnvio(Item *item);
 
     void colocarTipo(
     TipoTerreno tipo,

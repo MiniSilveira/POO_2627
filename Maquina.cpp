@@ -95,6 +95,10 @@ Item *Maquina::retiraItem() {
     return nullptr;
 }
 
+Item *Maquina::recolheLancado() {
+    return nullptr;
+}
+
 bool Maquina::tentaEntregar(Maquina &destino, int instante) {
     if (&destino == this || instante < 0) {
         return false;
@@ -144,6 +148,13 @@ bool Maquina::tentaEntregar(Maquina &destino, int instante) {
     return true;
 }
 
-std::string Maquina::atua(int) {
+std::string Maquina::atua(int, Terreno &) {
     return "";
+}
+
+std::string Maquina::getPosicaoTexto() const {
+    std::string texto;
+    texto += static_cast<char>('a' + linha);
+    texto += static_cast<char>('a' + coluna);
+    return texto;
 }

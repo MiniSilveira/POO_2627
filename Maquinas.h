@@ -9,9 +9,26 @@
 class Perfuradora : public Maquina {
 public:
     Perfuradora(int linha, int coluna, char direcao);
+    ~Perfuradora() override;
+
+    Perfuradora(const Perfuradora &) = delete;
+    Perfuradora &operator=(const Perfuradora &) = delete;
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    std::string getDescricao() const override;
+
+    Item *itemParaEntregar(int instante) const override;
+    Item *retiraItem() override;
+    std::string atua(int instante, Terreno &terreno) override;
+
+private:
+    Item *item;
+    int instanteProducao;
+    int progresso;
+    int melhorias;
+
+    int probabilidadePerda() const;
 };
 
 class Transportador : public Maquina {
@@ -40,9 +57,27 @@ private:
 class Refinaria : public Maquina {
 public:
     Refinaria(int linha, int coluna, char direcao);
+    ~Refinaria() override;
+
+    Refinaria(const Refinaria &) = delete;
+    Refinaria &operator=(const Refinaria &) = delete;
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    std::string getDescricao() const override;
+
+    bool aceita(const Item &item) const override;
+    bool recebe(Item *novoItem, int instante) override;
+    Item *itemParaEntregar(int instante) const override;
+    Item *retiraItem() override;
+    std::string atua(int instante, Terreno &terreno) override;
+
+private:
+    MateriaPrima *entrada;
+    Item *produto;
+    int instanteRececao;
+    int instanteProducao;
+    int progresso;
 };
 
 class Oficina : public Maquina {
@@ -73,7 +108,7 @@ public:
 
     const Item *consultaPrimeiro() const;
     std::size_t getNumeroItens() const;
-    std::string atua(int instante) override;
+    std::string atua(int instante, Terreno &terreno) override;
 
 private:
     Item **itens;
@@ -86,9 +121,28 @@ private:
 class Lancador : public Maquina {
 public:
     Lancador(int linha, int coluna, char direcao);
+    ~Lancador() override;
+
+    Lancador(const Lancador &) = delete;
+    Lancador &operator=(const Lancador &) = delete;
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    std::string getDescricao() const override;
+
+    bool aceita(const Item &item) const override;
+    bool recebe(Item *novoItem, int instante) override;
+    Item *recolheLancado() override;
+    std::string atua(int instante, Terreno &terreno) override;
+
+private:
+    Item *item;
+    Item *lancado;
+    int instanteRececao;
+    int ultimoLancamento;
+    int melhorias;
+
+    int probabilidadePerda() const;
 };
 
 #endif

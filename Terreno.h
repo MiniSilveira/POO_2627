@@ -25,6 +25,8 @@ public:
 
     void setDeposito(TipoTerreno tipo, int quantidade);
 
+    bool retiraUnidade();
+
 private:
     TipoTerreno tipo;
     int quantidade;

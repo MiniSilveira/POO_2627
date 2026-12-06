@@ -4,6 +4,7 @@
 #include <string>
 
 class Item;
+class Terreno;
 
 class Maquina {
 public:
@@ -29,13 +30,16 @@ public:
     virtual Item *itemParaEntregar(int instante) const;
 
     virtual Item *retiraItem();
+    virtual Item *recolheLancado();
 
     bool tentaEntregar(Maquina &destino, int instante);
 
-    virtual std::string atua(int instante);
+    virtual std::string atua(int instante, Terreno &terreno);
 
     int getNumeroEngenheiros() const;
     void alteraEngenheiros(int variacao);
+
+    std::string getPosicaoTexto() const;
 
 protected:
     int duracaoEfetiva(int duracaoBase) const;

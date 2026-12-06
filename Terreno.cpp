@@ -42,3 +42,17 @@ void Terreno::setDeposito(TipoTerreno novoTipo, int novaQuantidade) {
     tipo = novoTipo;
     quantidade = novaQuantidade;
 }
+
+bool Terreno::retiraUnidade() {
+    if (!eDeposito() || quantidade <= 0) {
+        return false;
+    }
+
+    --quantidade;
+
+    if (quantidade == 0) {
+        tipo = TipoTerreno::Solo;
+    }
+
+    return true;
+}

@@ -82,6 +82,17 @@ Gelo::Gelo()
         Settings::valor_gelo
     ) {
 }
+Item *MinerioFerro::refina() const {
+    return new PlacaFerro();
+}
+
+Item *SilicioBruto::refina() const {
+    return new SilicioPuro();
+}
+
+Item *Gelo::refina() const {
+    return new Agua();
+}
 
 // --------------------------------------------------
 // Produtos

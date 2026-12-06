@@ -133,6 +133,7 @@ void testarPerdas() {
     int vivos = 0;
     int perdas = 0;
     bool coerente = true;
+    Terreno terreno;
     for (int i = 0; i < 100; ++i) {
         {
             Silo silo(0, 0, 'd');
@@ -140,7 +141,7 @@ void testarPerdas() {
                 coerente = false;
                 continue;
             }
-            const std::string evento = silo.atua(1);
+            const std::string evento = silo.atua(1, terreno);
             const bool perdeu = !evento.empty();
             if (perdeu) ++perdas;
             if (silo.getNumeroItens() != (perdeu ? 0u : 1u) ||
@@ -160,6 +161,8 @@ void testarPerdas() {
 }
 
 void testarSiloVazio() {
+
+    Terreno terreno;
     Silo silo(0, 0, 'd');
 
     verificar(silo.getNumeroItens() == 0, "Silo novo esta vazio");
@@ -169,7 +172,7 @@ void testarSiloVazio() {
               "Silo vazio nao tem item para entregar");
     verificar(silo.retiraItem() == nullptr,
               "Retirar de Silo vazio devolve nulo");
-    verificar(silo.atua(5).empty(),
+    verificar(silo.atua(5,terreno).empty(),
               "Atuar num Silo vazio nao faz nada");
     verificar(silo.getDescricao().find("vazio") != std::string::npos,
               "Descricao de Silo vazio indica vazio");

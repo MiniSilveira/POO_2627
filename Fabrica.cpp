@@ -111,6 +111,9 @@ Fabrica::Fabrica()
       capEngenheiros(0),
       proximoId(1),
       numEventos(0) {
+    for (int i = 0; i < 7; ++i) {
+        enviados[i] = 0;
+    }
 }
 
 Fabrica::~Fabrica() {
@@ -182,6 +185,24 @@ bool Fabrica::criar(int novasLinhas, int novasColunas) {
     colocarElementosAleatorios();
 
     return true;
+}
+
+void Fabrica::registaEnvio(Item *item) {
+    const std::string tipos = "fsgpiak";
+    const std::size_t indice = tipos.find(item->getSimbolo());
+
+    if (indice != std::string::npos) {
+        ++enviados[indice];
+    }
+
+    creditos += item->getValor();
+
+    std::string mensagem = "Enviado ";
+    mensagem += item->getSimbolo();
+    mensagem += " (+" + std::to_string(item->getValor()) + " creditos)";
+    registaEvento(mensagem);
+
+    delete item;
 }
 
 void Fabrica::colocarTipo(
@@ -817,8 +838,16 @@ void Fabrica::mostraEstado() const {
         }
     }
 
-        std::cout << "Envios para a Terra: ainda nao implementados nesta etapa.\n";
+    static const char *nomesItens[7] = {
+        "minerio de ferro", "silicio bruto", "gelo", "placa de ferro",
+        "silicio puro", "agua", "kit de habitat"
+    };
 
+    std::cout << "Itens enviados para a Terra:\n";
+
+    for (int i = 0; i < 7; ++i) {
+        std::cout << "  " << nomesItens[i] << ": " << enviados[i] << '\n';
+    }
     std::cout << "\nResumo do ultimo instante:\n";
 
     if (numEventos == 0) {
@@ -871,10 +900,18 @@ bool Fabrica::avancar(
 
         // Fase 1: cada maquina realiza a sua atuacao local.
         for (int i = 0; i < numMaquinas; ++i) { Maquina *maquina = maquinas[i];
-            const std::string mensagem = maquina->atua(instante);
+            const std::string mensagem = maquina->atua(
+          instante,
+          grelha[maquina->getLinha()][maquina->getColuna()]
+      );;
 
             if (!mensagem.empty()) {
                 registaEvento(mensagem);
+            }
+            Item *lancado = maquina->recolheLancado();
+
+            if (lancado != nullptr) {
+                registaEnvio(lancado);
             }
         }
 
