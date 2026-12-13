@@ -31,3 +31,5 @@ add_executable(TestesSilo
     Itens.cpp
         Engenheiro.cpp
 )
+target_compile_options(POO_2627 PRIVATE -Wall -Wextra)
+target_compile_options(TestesSilo PRIVATE -Wall -Wextra)

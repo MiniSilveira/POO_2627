@@ -305,6 +305,7 @@ ResultadoComando ComandoFim::executa(
     Fabrica &,
     Ecra &
 ) {
+    (void)argumentos;
     if (!(numArgumentos == 0)) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
@@ -647,6 +648,7 @@ ResultadoComando ComandoEstado::executa(
     Fabrica &fabrica,
     Ecra &
 ) {
+    (void)argumentos;
     if (!(numArgumentos == 0)) {
         std::cout << getAjuda();
         return ResultadoComando::Erro;
@@ -728,17 +730,6 @@ namespace {
 
         return true;
     }
-
-    ResultadoComando informarAcaoPendente(const std::string &nome) {
-        std::cout
-            << "Parametros validos para "
-            << nome
-            << ", mas a acao ainda nao esta implementada.\n"
-            << "O estado da fabrica nao foi alterado.\n";
-
-        return ResultadoComando::Erro;
-    }
-
 }
 
 // --------------------------------------------------
