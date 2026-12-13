@@ -22,6 +22,10 @@ public:
     Item *retiraItem() override;
     std::string atua(int instante, Terreno &terreno) override;
 
+    bool podeMelhorar() const override;
+    int custoMelhoria() const override;
+    void melhora() override;
+
 private:
     Item *item;
     int instanteProducao;
@@ -90,6 +94,9 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    bool podeMelhorar() const override;
+    int custoMelhoria() const override;
+    void melhora() override;
     std::string getDescricao() const override;
 
     bool aceita(const Item &item) const override;
@@ -122,6 +129,9 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    bool podeMelhorar() const override;
+    int custoMelhoria() const override;
+    void melhora() override;
     std::string getDescricao() const override;
 
     bool aceita(const Item &item) const override;
@@ -140,6 +150,8 @@ private:
     std::size_t numeroItens;
 
     void aumentaCapacidade();
+    int probabilidadePerda() const;
+    int melhorias;
 };
 
 class Lancador : public Maquina {
@@ -152,6 +164,9 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    bool podeMelhorar() const override;
+    int custoMelhoria() const override;
+    void melhora() override;
     std::string getDescricao() const override;
 
     bool aceita(const Item &item) const override;

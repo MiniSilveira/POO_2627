@@ -32,6 +32,10 @@ public:
     virtual Item *retiraItem();
     virtual Item *recolheLancado();
 
+    virtual bool podeMelhorar() const;
+    virtual int custoMelhoria() const;
+    virtual void melhora();
+
     bool tentaEntregar(Maquina &destino, int instante);
 
     virtual std::string atua(int instante, Terreno &terreno);

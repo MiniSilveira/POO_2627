@@ -158,3 +158,14 @@ std::string Maquina::getPosicaoTexto() const {
     texto += static_cast<char>('a' + coluna);
     return texto;
 }
+
+bool Maquina::podeMelhorar() const {
+    return false;
+}
+
+int Maquina::custoMelhoria() const {
+    return 0;
+}
+
+void Maquina::melhora() {
+}

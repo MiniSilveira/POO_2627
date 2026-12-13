@@ -54,6 +54,8 @@ public:
         std::string &erro
     );
 
+    bool melhorar(int linha, int coluna, std::string &erro);
+
     bool contratar(const std::string &nome, int &id, std::string &erro);
     bool atribuir(int id, int linha, int coluna, std::string &erro);
     bool despedir(int id, std::string &erro);

@@ -753,21 +753,21 @@ std::string ComandoMelhora::getAjuda() const {
     return
         "Sintaxe: melhora <lc>\n"
         "lc sao duas letras minusculas: linha e coluna.\n"
-        "Acao prevista: melhorar a maquina dessa posicao,\n"
-        "pagando o custo definido para o seu tipo em Settings.\n"
-        "A melhoria depende do tipo de maquina e dos seus limites.\n"
-        "Sem melhoria disponivel, nao existe alteracao.\n"
-        "Falha se a posicao for invalida, nao existir maquina\n"
-        "ou nao houver creditos para uma melhoria disponivel.\n"
-        "Nesta etapa, apenas valida os parametros e a posicao;\n"
-        "nao aplica melhorias nem desconta creditos.\n"
+        "Melhora a maquina dessa posicao, pagando o custo da melhoria.\n"
+        "Perfuradora e Lancador: reduzem a probabilidade de perda em 10 pontos.\n"
+        "Silo: reduz a probabilidade de perda em 5 pontos.\n"
+        "Oficina: reduz a duracao da producao em 1 instante (so uma vez).\n"
+        "Transportador e Refinaria nao sao melhoraveis.\n"
+        "Falha se nao existir fabrica, se a posicao for invalida,\n"
+        "se nao existir maquina, se nao houver melhorias disponiveis\n"
+        "ou se nao houver creditos suficientes.\n"
         "Exemplo: melhora aa\n";
 }
 
 ResultadoComando ComandoMelhora::executa(
     const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
-    Ecra &
+    Ecra &ecra
 ) {
     if (numArgumentos != 1) {
         std::cout << getAjuda();
@@ -786,17 +786,19 @@ ResultadoComando ComandoMelhora::executa(
         return ResultadoComando::Erro;
     }
 
-    if (!fabrica.posicaoValida(linha, coluna)) {
-        std::cout << "Posicao fora da fabrica.\n";
+    const int creditosAntes = fabrica.getCreditos();
+    std::string erro;
+
+    if (!fabrica.melhorar(linha, coluna, erro)) {
+        std::cout << erro << '\n';
         return ResultadoComando::Erro;
     }
 
-    if (fabrica.getMaquina(linha, coluna) == nullptr) {
-        std::cout << "Nao existe nenhuma maquina nessa posicao.\n";
-        return ResultadoComando::Erro;
-    }
+    std::cout << "Maquina em " << argumentos[0] << " melhorada por "
+              << creditosAntes - fabrica.getCreditos() << " creditos.\n";
 
-    return informarAcaoPendente(getNome());
+    fabrica.mostra(ecra);
+    return ResultadoComando::Sucesso;
 }
 
 // --------------------------------------------------

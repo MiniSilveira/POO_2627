@@ -794,6 +794,38 @@ bool Fabrica::rodar(
     erro = "Nao existe nenhuma maquina nessa posicao.";
     return false;
 }
+bool Fabrica::melhorar(int linha, int coluna, std::string &erro) {
+    erro.clear();
+
+    if (!posicaoValida(linha, coluna)) {
+        erro = "Posicao fora da fabrica.";
+        return false;
+    }
+
+    Maquina *maquina = getMaquina(linha, coluna);
+
+    if (maquina == nullptr) {
+        erro = "Nao existe nenhuma maquina nessa posicao.";
+        return false;
+    }
+
+    if (!maquina->podeMelhorar()) {
+        erro = "Esta maquina nao tem melhorias disponiveis.";
+        return false;
+    }
+
+    const int custo = maquina->custoMelhoria();
+
+    if (creditos < custo) {
+        erro = "Creditos insuficientes para a melhoria.";
+        return false;
+    }
+
+    creditos -= custo;
+    maquina->melhora();
+
+    return true;
+}
 
 void Fabrica::mostraEstado() const {
     if (linhas == 0 || colunas == 0) {

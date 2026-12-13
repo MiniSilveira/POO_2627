@@ -451,7 +451,8 @@ Silo::Silo(int linha, int coluna, char direcao)
     : Maquina(linha, coluna, direcao, Settings::silo_custo),
       itens(nullptr),
       instantes(nullptr),
-      numeroItens(0) {
+      numeroItens(0),
+      melhorias(0) {
 }
 
 Silo::~Silo() {
@@ -579,8 +580,9 @@ std::string Silo::getDescricao() const {
 
     texto
     << "Probabilidade de perda: "
-    << Settings::silo_prob_perda
+    << probabilidadePerda()
     << "% por instante.\n";
+    texto << "Melhorias: " << melhorias << '\n';
 
     return texto.str();
 }
@@ -590,7 +592,7 @@ std::string Silo::atua(int instante, Terreno &) {
         return "";
     }
 
-    if (std::rand() % 100 >= Settings::silo_prob_perda) {
+    if (std::rand() % 100 >= probabilidadePerda()) {
         return "";
     }
 
@@ -769,4 +771,59 @@ std::string Oficina::getDescricao() const {
     texto << "Melhorias: " << melhorias << '\n';
 
     return texto.str();
+}
+int Silo::probabilidadePerda() const {
+    const int probabilidade =
+        Settings::silo_prob_perda -
+        melhorias * Settings::silo_melhoria_reducao_prob;
+
+    return probabilidade < 0 ? 0 : probabilidade;
+}
+
+bool Silo::podeMelhorar() const {
+    return probabilidadePerda() > 0;
+}
+
+int Silo::custoMelhoria() const {
+    return Settings::silo_melhoria_custo;
+}
+
+void Silo::melhora() {
+    ++melhorias;
+}
+
+bool Perfuradora::podeMelhorar() const {
+    return probabilidadePerda() > 0;
+}
+
+int Perfuradora::custoMelhoria() const {
+    return Settings::perfuradora_melhoria_custo;
+}
+
+void Perfuradora::melhora() {
+    ++melhorias;
+}
+
+bool Lancador::podeMelhorar() const {
+    return probabilidadePerda() > 0;
+}
+
+int Lancador::custoMelhoria() const {
+    return Settings::lancador_melhoria_custo;
+}
+
+void Lancador::melhora() {
+    ++melhorias;
+}
+
+bool Oficina::podeMelhorar() const {
+    return melhorias < Settings::oficina_melhoria_max;
+}
+
+int Oficina::custoMelhoria() const {
+    return Settings::oficina_melhoria_custo;
+}
+
+void Oficina::melhora() {
+    ++melhorias;
 }
