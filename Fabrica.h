@@ -121,6 +121,7 @@ private:
 
     Engenheiro *procuraEngenheiro(int id) const;
     void pagaSalarios();
+    void verificaCreditos();
 
     void adicionaMaquina(Maquina *nova);
     void registaEvento(const std::string &mensagem);

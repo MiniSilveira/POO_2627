@@ -466,7 +466,7 @@ bool Fabrica::contratar(const std::string &nome, int &id, std::string &erro) {
     ++numEngenheiros;
     ++proximoId;
     creditos -= Settings::engenheiro_custo_contratacao;
-
+    verificaCreditos();
     return true;
 }
 
@@ -540,6 +540,26 @@ bool Fabrica::despedir(int id, std::string &erro) {
     return false;
 }
 
+void Fabrica::verificaCreditos() {
+    if (creditos > 0 || numEngenheiros == 0) {
+        return;
+    }
+
+    for (int i = 0; i < numEngenheiros; ++i) {
+        if (engenheiros[i]->getMaquina() != nullptr) {
+            engenheiros[i]->getMaquina()->alteraEngenheiros(-1);
+        }
+        delete engenheiros[i];
+    }
+
+    delete[] engenheiros;
+    engenheiros = nullptr;
+    numEngenheiros = 0;
+    capEngenheiros = 0;
+
+    registaEvento("Sem creditos: todos os engenheiros abandonaram a fabrica");
+}
+
 void Fabrica::pagaSalarios() {
     if (numEngenheiros == 0) {
         return;
@@ -550,21 +570,7 @@ void Fabrica::pagaSalarios() {
 
     registaEvento("Salarios pagos: " + std::to_string(total) + " creditos");
 
-    if (creditos <= 0) {
-        for (int i = 0; i < numEngenheiros; ++i) {
-            if (engenheiros[i]->getMaquina() != nullptr) {
-                engenheiros[i]->getMaquina()->alteraEngenheiros(-1);
-            }
-            delete engenheiros[i];
-        }
-
-        delete[] engenheiros;
-        engenheiros = nullptr;
-        numEngenheiros = 0;
-        capEngenheiros = 0;
-
-        registaEvento("Sem creditos: todos os engenheiros abandonaram a fabrica");
-    }
+    verificaCreditos();
 }
 
 bool Fabrica::comprar(
@@ -638,6 +644,7 @@ bool Fabrica::comprar(
 
     adicionaMaquina(nova);
     creditos -= custo;
+    verificaCreditos();
 
     return true;
 }
@@ -828,6 +835,7 @@ bool Fabrica::melhorar(int linha, int coluna, std::string &erro) {
     }
 
     creditos -= custo;
+    verificaCreditos();
     maquina->melhora();
 
     return true;
