@@ -2,6 +2,7 @@
 #include "Itens.h"
 #include "Maquinas.h"
 #include "Settings.h"
+#include "Terreno.h"
 #include <iostream>
 #include <string>
 #include <cstdlib>
@@ -159,6 +160,36 @@ void testarPerdas() {
     std::cout << "Perdas observadas: " << perdas << "/100; configuracao: "
               << Settings::silo_prob_perda << "% (nao se exige uma contagem exata com 20%).\n";
 }
+    void testarOficina() {
+    Oficina oficina(0, 0, 'd');
+    Transportador destino(0, 1, 'd');
+    Terreno terreno;
+
+    MinerioFerro minerio;
+    verificar(!oficina.aceita(minerio), "Oficina rejeita materia-prima");
+
+    verificar(inserir(oficina, new PlacaFerro(), 0), "Aceita 1.a placa");
+    verificar(inserir(oficina, new PlacaFerro(), 0), "Aceita 2.a placa");
+    verificar(!inserir(oficina, new PlacaFerro(), 0), "Rejeita 3.a placa");
+    verificar(inserir(oficina, new SilicioPuro(), 0), "Aceita silicio puro");
+    verificar(!inserir(oficina, new SilicioPuro(), 0), "Rejeita 2.o silicio puro");
+    verificar(inserir(oficina, new Agua(), 0), "Aceita agua e inicia producao");
+
+    bool cedo = true;
+    for (int i = 1; i <= 4; ++i) {
+        if (!oficina.atua(i, terreno).empty()) cedo = false;
+    }
+    verificar(cedo, "Nao produz antes de 5 instantes");
+    verificar(!oficina.atua(5, terreno).empty(), "Produz o kit no instante 5");
+    verificar(oficina.itemParaEntregar(5) == nullptr, "Nao entrega no instante da producao");
+
+    const Item *kit = oficina.itemParaEntregar(6);
+    verificar(kit != nullptr && kit->getSimbolo() == 'k', "Kit disponivel no instante 6");
+    verificar(!inserir(oficina, new Agua(), 6), "Nao aceita itens com kit por entregar");
+    verificar(oficina.tentaEntregar(destino, 6), "Entrega o kit ao transportador");
+    verificar(destino.getSimbolo() == 'k', "Transportador mostra o kit");
+    verificar(inserir(oficina, new Agua(), 7), "Volta a aceitar depois da entrega");
+}
 
 void testarSiloVazio() {
 
@@ -244,6 +275,7 @@ int main() {
     testarPerdas();
     testarSiloVazio();
     testarCrescimentoEOrdemCircular();
+    testarOficina();
 
     std::cout << "\nFalhas detetadas: " << falhas << '\n';
     return falhas == 0 ? 0 : 1;

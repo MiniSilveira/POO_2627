@@ -610,7 +610,20 @@ std::string Silo::atua(int instante, Terreno &) {
 }
 
 Oficina::Oficina(int linha, int coluna, char direcao)
-    : Maquina(linha, coluna, direcao, Settings::oficina_custo) {
+    : Maquina(linha, coluna, direcao, Settings::oficina_custo),
+      aProduzir(false),
+      produto(nullptr),
+      instanteProducao(-1),
+      progresso(0),
+      melhorias(0) {
+}
+
+Oficina::~Oficina() {
+    for (Item *ingrediente : ingredientes) {
+        delete ingrediente;
+    }
+
+    delete produto;
 }
 
 char Oficina::getSimbolo() const {
@@ -619,4 +632,141 @@ char Oficina::getSimbolo() const {
 
 std::string Oficina::getNome() const {
     return "oficina";
+}
+
+int Oficina::quantidadeNaReceita(char simbolo) {
+    switch (simbolo) {
+        case 'p': return Settings::oficina_receita_placas_ferro;
+        case 'i': return Settings::oficina_receita_silicio_puro;
+        case 'a': return Settings::oficina_receita_agua;
+        default: return 0;
+    }
+}
+
+int Oficina::quantidadeDe(char simbolo) const {
+    int total = 0;
+
+    for (const Item *ingrediente : ingredientes) {
+        if (ingrediente->getSimbolo() == simbolo) {
+            ++total;
+        }
+    }
+
+    return total;
+}
+
+int Oficina::duracaoBase() const {
+    return Settings::oficina_duracao -
+           melhorias * Settings::oficina_melhoria_reducao_duracao;
+}
+
+bool Oficina::aceita(const Item &item) const {
+    if (produto != nullptr) {
+        return false;
+    }
+
+    const char simbolo = item.getSimbolo();
+
+    return quantidadeDe(simbolo) < quantidadeNaReceita(simbolo);
+}
+
+void Oficina::iniciaProducaoSePossivel() {
+    if (aProduzir || produto != nullptr) {
+        return;
+    }
+
+    const char receita[] = {'p', 'i', 'a'};
+
+    for (char simbolo : receita) {
+        if (quantidadeDe(simbolo) < quantidadeNaReceita(simbolo)) {
+            return;
+        }
+    }
+
+    for (Item *ingrediente : ingredientes) {
+        delete ingrediente;
+    }
+
+    ingredientes.clear();
+    aProduzir = true;
+    progresso = 0;
+}
+
+bool Oficina::recebe(Item *novoItem, int instante) {
+    if (novoItem == nullptr || instante < 0 || !aceita(*novoItem)) {
+        return false;
+    }
+
+    ingredientes.push_back(novoItem);
+    iniciaProducaoSePossivel();
+
+    return true;
+}
+
+Item *Oficina::itemParaEntregar(int instante) const {
+    if (produto == nullptr || instante <= instanteProducao) {
+        return nullptr;
+    }
+
+    return produto;
+}
+
+Item *Oficina::retiraItem() {
+    Item *retirado = produto;
+
+    produto = nullptr;
+    instanteProducao = -1;
+
+    iniciaProducaoSePossivel();
+
+    return retirado;
+}
+
+std::string Oficina::atua(int instante, Terreno &) {
+    if (!aProduzir) {
+        return "";
+    }
+
+    ++progresso;
+
+    if (progresso < duracaoEfetiva(duracaoBase())) {
+        return "";
+    }
+
+    produto = new KitHabitat();
+    aProduzir = false;
+    progresso = 0;
+    instanteProducao = instante;
+
+    return "Oficina " + getPosicaoTexto() +
+           " produziu " + produto->getNome();
+}
+
+std::string Oficina::getDescricao() const {
+    std::ostringstream texto;
+
+    texto
+        << "Tipo: " << getNome() << '\n'
+        << "Posicao: " << getPosicaoTexto() << '\n'
+        << "Direcao: " << getDirecao() << '\n'
+        << "Custo de compra: " << getCusto() << '\n'
+        << "Ingredientes guardados: "
+        << "placas " << quantidadeDe('p') << "/" << quantidadeNaReceita('p')
+        << ", silicio puro " << quantidadeDe('i') << "/" << quantidadeNaReceita('i')
+        << ", agua " << quantidadeDe('a') << "/" << quantidadeNaReceita('a')
+        << '\n';
+
+    if (aProduzir) {
+        texto << "A produzir: " << progresso << "/"
+              << duracaoEfetiva(duracaoBase()) << " instantes\n";
+    } else if (produto != nullptr) {
+        texto << "Produto por entregar: " << produto->getNome()
+              << " [" << produto->getSimbolo() << "]\n";
+    } else {
+        texto << "Estado: a aguardar ingredientes\n";
+    }
+
+    texto << "Melhorias: " << melhorias << '\n';
+
+    return texto.str();
 }

@@ -3,7 +3,7 @@
 
 #include "Maquina.h"
 #include "Itens.h"
-
+#include <vector>
 #include <cstddef>
 
 class Perfuradora : public Maquina {
@@ -83,9 +83,33 @@ private:
 class Oficina : public Maquina {
 public:
     Oficina(int linha, int coluna, char direcao);
+    ~Oficina() override;
+
+    Oficina(const Oficina &) = delete;
+    Oficina &operator=(const Oficina &) = delete;
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    std::string getDescricao() const override;
+
+    bool aceita(const Item &item) const override;
+    bool recebe(Item *novoItem, int instante) override;
+    Item *itemParaEntregar(int instante) const override;
+    Item *retiraItem() override;
+    std::string atua(int instante, Terreno &terreno) override;
+
+private:
+    std::vector<Item *> ingredientes;
+    bool aProduzir;
+    Item *produto;
+    int instanteProducao;
+    int progresso;
+    int melhorias;
+
+    static int quantidadeNaReceita(char simbolo);
+    int quantidadeDe(char simbolo) const;
+    int duracaoBase() const;
+    void iniciaProducaoSePossivel();
 };
 
 class Silo : public Maquina {
