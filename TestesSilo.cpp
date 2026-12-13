@@ -29,6 +29,11 @@ public:
         ++vivos;
     }
     ~ItemTeste() override { --vivos; }
+
+    Item *clone() const override {
+        return new ItemTeste(vivos);
+    }
+
 private:
     int &vivos;
 };
