@@ -16,6 +16,8 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    Maquina *clone() const override;
+
     std::string getDescricao() const override;
 
     Item *itemParaEntregar(int instante) const override;
@@ -45,6 +47,8 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    Maquina *clone() const override;
+
     std::string getDescricao() const override;
 
     bool aceita(const Item &item) const override;
@@ -68,6 +72,8 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    Maquina *clone() const override;
+
     std::string getDescricao() const override;
 
     bool aceita(const Item &item) const override;
@@ -94,6 +100,7 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    Maquina *clone() const override;
     bool podeMelhorar() const override;
     int custoMelhoria() const override;
     void melhora() override;
@@ -129,6 +136,7 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    Maquina *clone() const override;
     bool podeMelhorar() const override;
     int custoMelhoria() const override;
     void melhora() override;
@@ -164,6 +172,7 @@ public:
 
     char getSimbolo() const override;
     std::string getNome() const override;
+    Maquina *clone() const override;
     bool podeMelhorar() const override;
     int custoMelhoria() const override;
     void melhora() override;

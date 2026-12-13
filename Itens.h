@@ -13,6 +13,8 @@ public:
 
     virtual bool eMateriaPrima() const;
 
+    virtual Item *clone() const = 0;
+
 protected:
     Item(const std::string &nome, char simbolo, int valor);
 
@@ -48,39 +50,46 @@ protected:
 class MinerioFerro : public MateriaPrima {
 public:
     MinerioFerro();
+    Item *clone() const override;
     Item *refina() const override;
 };
 
 class SilicioBruto : public MateriaPrima {
 public:
     SilicioBruto();
+    Item *clone() const override;
     Item *refina() const override;
 };
 
 class Gelo : public MateriaPrima {
 public:
     Gelo();
+    Item *clone() const override;
     Item *refina() const override;
 };
 
 class PlacaFerro : public Produto {
 public:
     PlacaFerro();
+    Item *clone() const override;
 };
 
 class SilicioPuro : public Produto {
 public:
     SilicioPuro();
+    Item *clone() const override;
 };
 
 class Agua : public Produto {
 public:
     Agua();
+    Item *clone() const override;
 };
 
 class KitHabitat : public Produto {
 public:
     KitHabitat();
+    Item *clone() const override;
 };
 
 #endif

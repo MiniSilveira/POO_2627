@@ -827,3 +827,63 @@ int Oficina::custoMelhoria() const {
 void Oficina::melhora() {
     ++melhorias;
 }
+
+Maquina *Perfuradora::clone() const {
+    Perfuradora *copia = new Perfuradora(getLinha(), getColuna(), getDirecao());
+    copia->item = item != nullptr ? item->clone() : nullptr;
+    copia->instanteProducao = instanteProducao;
+    copia->progresso = progresso;
+    copia->melhorias = melhorias;
+    return copia;
+}
+
+Maquina *Transportador::clone() const {
+    Transportador *copia = new Transportador(getLinha(), getColuna(), getDirecao());
+    copia->item = item != nullptr ? item->clone() : nullptr;
+    copia->instanteRececao = instanteRececao;
+    return copia;
+}
+
+Maquina *Refinaria::clone() const {
+    Refinaria *copia = new Refinaria(getLinha(), getColuna(), getDirecao());
+    copia->entrada = entrada != nullptr
+        ? static_cast<MateriaPrima *>(entrada->clone())
+        : nullptr;
+    copia->produto = produto != nullptr ? produto->clone() : nullptr;
+    copia->instanteRececao = instanteRececao;
+    copia->instanteProducao = instanteProducao;
+    copia->progresso = progresso;
+    return copia;
+}
+
+Maquina *Oficina::clone() const {
+    Oficina *copia = new Oficina(getLinha(), getColuna(), getDirecao());
+    for (std::size_t i = 0; i < ingredientes.size(); ++i) {
+        copia->ingredientes.push_back(ingredientes[i]->clone());
+    }
+    copia->aProduzir = aProduzir;
+    copia->produto = produto != nullptr ? produto->clone() : nullptr;
+    copia->instanteProducao = instanteProducao;
+    copia->progresso = progresso;
+    copia->melhorias = melhorias;
+    return copia;
+}
+
+Maquina *Silo::clone() const {
+    Silo *copia = new Silo(getLinha(), getColuna(), getDirecao());
+    for (std::size_t i = 0; i < numeroItens; ++i) {
+        copia->recebe(itens[i]->clone(), instantes[i]);
+    }
+    copia->melhorias = melhorias;
+    return copia;
+}
+
+Maquina *Lancador::clone() const {
+    Lancador *copia = new Lancador(getLinha(), getColuna(), getDirecao());
+    copia->item = item != nullptr ? item->clone() : nullptr;
+    copia->lancado = lancado != nullptr ? lancado->clone() : nullptr;
+    copia->instanteRececao = instanteRececao;
+    copia->ultimoLancamento = ultimoLancamento;
+    copia->melhorias = melhorias;
+    return copia;
+}

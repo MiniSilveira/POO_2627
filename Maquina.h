@@ -36,6 +36,8 @@ public:
     virtual int custoMelhoria() const;
     virtual void melhora();
 
+    virtual Maquina *clone() const = 0;
+
     bool tentaEntregar(Maquina &destino, int instante);
 
     virtual std::string atua(int instante, Terreno &terreno);

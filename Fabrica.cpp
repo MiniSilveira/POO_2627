@@ -125,6 +125,12 @@ Fabrica::~Fabrica() {
     }
     delete[] engenheiros;
     delete[] maquinas;
+
+    for (std::map<std::string, Fabrica *>::iterator it = copias.begin();
+         it != copias.end(); ++it) {
+        delete it->second;
+         }
+
     libertaGrelha();
 }
 
@@ -1013,6 +1019,110 @@ bool Fabrica::avancar(
         pagaSalarios();
         mostra(ecra);
     }
+
+    return true;
+}
+
+void Fabrica::copiaDe(const Fabrica &origem) {
+    for (int i = 0; i < numMaquinas; ++i) {
+        delete maquinas[i];
+    }
+    delete[] maquinas;
+    maquinas = nullptr;
+    numMaquinas = 0;
+    capMaquinas = 0;
+
+    for (int i = 0; i < numEngenheiros; ++i) {
+        delete engenheiros[i];
+    }
+    delete[] engenheiros;
+    engenheiros = nullptr;
+    numEngenheiros = 0;
+    capEngenheiros = 0;
+
+    inicializarGrelha(origem.linhas, origem.colunas);
+
+    for (int l = 0; l < linhas; ++l) {
+        for (int c = 0; c < colunas; ++c) {
+            grelha[l][c] = origem.grelha[l][c];
+        }
+    }
+
+    creditos = origem.creditos;
+    instante = origem.instante;
+    proximoId = origem.proximoId;
+
+    for (int i = 0; i < 7; ++i) {
+        enviados[i] = origem.enviados[i];
+    }
+
+    numEventos = origem.numEventos;
+    ultimoEvento = origem.ultimoEvento;
+    resumoEventos = origem.resumoEventos;
+
+    for (int i = 0; i < origem.numMaquinas; ++i) {
+        adicionaMaquina(origem.maquinas[i]->clone());
+    }
+
+    if (origem.numEngenheiros > 0) {
+        engenheiros = new Engenheiro *[origem.numEngenheiros];
+        capEngenheiros = origem.numEngenheiros;
+
+        for (int i = 0; i < origem.numEngenheiros; ++i) {
+            engenheiros[i] = new Engenheiro(
+                origem.engenheiros[i]->getId(),
+                origem.engenheiros[i]->getNome()
+            );
+        }
+
+        numEngenheiros = origem.numEngenheiros;
+    }
+}
+
+bool Fabrica::grava(const std::string &nome, std::string &erro) {
+    erro.clear();
+
+    if (linhas == 0 || colunas == 0) {
+        erro = "Cria ou carrega primeiro a fabrica.";
+        return false;
+    }
+
+    if (nome.empty()) {
+        erro = "Indica o nome da copia.";
+        return false;
+    }
+
+    Fabrica *nova = new Fabrica();
+    nova->copiaDe(*this);
+
+    std::map<std::string, Fabrica *>::iterator it = copias.find(nome);
+
+    if (it != copias.end()) {
+        delete it->second;
+        it->second = nova;
+    } else {
+        copias[nome] = nova;
+    }
+
+    return true;
+}
+
+bool Fabrica::recupera(const std::string &nome, std::string &erro) {
+    erro.clear();
+
+    if (linhas == 0 || colunas == 0) {
+        erro = "Cria ou carrega primeiro a fabrica.";
+        return false;
+    }
+
+    std::map<std::string, Fabrica *>::iterator it = copias.find(nome);
+
+    if (it == copias.end()) {
+        erro = "Nao existe nenhuma copia com esse nome.";
+        return false;
+    }
+
+    copiaDe(*it->second);
 
     return true;
 }

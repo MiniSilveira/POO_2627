@@ -974,12 +974,11 @@ std::string ComandoGrava::getAjuda() const {
         "Sintaxe: grava <nome>\n"
         "O nome identifica uma copia em memoria, nao um ficheiro.\n"
         "Nesta versao, deve ser indicado numa unica palavra.\n"
-        "Acao prevista: guardar uma copia completa da fabrica,\n"
-        "sem memorizar as associacoes entre engenheiros e maquinas.\n"
-        "Uma copia anterior com o mesmo nome sera substituida.\n"
+        "Guarda uma copia completa da fabrica: terreno, maquinas e itens,\n"
+        "creditos, instante e engenheiros. A associacao entre engenheiros\n"
+        "e maquinas nao e guardada.\n"
+        "Uma copia anterior com o mesmo nome e substituida.\n"
         "Falha se nao existir fabrica ou se faltar o nome.\n"
-        "Nesta etapa, apenas valida os parametros;\n"
-        "nenhuma copia e criada ou substituida.\n"
         "Exemplo: grava antes\n";
 }
 
@@ -997,7 +996,15 @@ ResultadoComando ComandoGrava::executa(
         return ResultadoComando::Erro;
     }
 
-    return informarAcaoPendente(getNome());
+    std::string erro;
+
+    if (!fabrica.grava(argumentos[0], erro)) {
+        std::cout << erro << '\n';
+        return ResultadoComando::Erro;
+    }
+
+    std::cout << "Copia '" << argumentos[0] << "' guardada.\n";
+    return ResultadoComando::Sucesso;
 }
 
 // --------------------------------------------------
@@ -1013,20 +1020,18 @@ std::string ComandoRecupera::getAjuda() const {
         "Sintaxe: recupera <nome>\n"
         "O nome identifica uma copia guardada em memoria.\n"
         "Nesta versao, deve ser indicado numa unica palavra.\n"
-        "Acao prevista: repor a fabrica a partir dessa copia.\n"
+        "Repoe a fabrica como estava quando a copia foi guardada.\n"
         "Os engenheiros sao recuperados livres.\n"
         "A copia guardada nao e eliminada.\n"
-        "Falha se nao existir fabrica, se faltar o nome\n"
-        "ou se nao existir uma copia com esse nome.\n"
-        "Nesta etapa, apenas valida os parametros;\n"
-        "nao procura copias nem altera a fabrica.\n"
+        "Falha se nao existir fabrica, se faltar o nome ou se nao\n"
+        "existir uma copia com esse nome.\n"
         "Exemplo: recupera antes\n";
 }
 
 ResultadoComando ComandoRecupera::executa(
     const std::string *argumentos, int numArgumentos,
     Fabrica &fabrica,
-    Ecra &
+    Ecra &ecra
 ) {
     if (numArgumentos != 1 || argumentos[0].empty()) {
         std::cout << getAjuda();
@@ -1037,5 +1042,14 @@ ResultadoComando ComandoRecupera::executa(
         return ResultadoComando::Erro;
     }
 
-    return informarAcaoPendente(getNome());
+    std::string erro;
+
+    if (!fabrica.recupera(argumentos[0], erro)) {
+        std::cout << erro << '\n';
+        return ResultadoComando::Erro;
+    }
+
+    std::cout << "Copia '" << argumentos[0] << "' recuperada.\n";
+    fabrica.mostra(ecra);
+    return ResultadoComando::Sucesso;
 }

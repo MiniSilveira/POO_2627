@@ -129,3 +129,10 @@ KitHabitat::KitHabitat()
         Settings::valor_kit_habitat
     ) {
 }
+Item *MinerioFerro::clone() const { return new MinerioFerro(*this); }
+Item *SilicioBruto::clone() const { return new SilicioBruto(*this); }
+Item *Gelo::clone() const { return new Gelo(*this); }
+Item *PlacaFerro::clone() const { return new PlacaFerro(*this); }
+Item *SilicioPuro::clone() const { return new SilicioPuro(*this); }
+Item *Agua::clone() const { return new Agua(*this); }
+Item *KitHabitat::clone() const { return new KitHabitat(*this); }

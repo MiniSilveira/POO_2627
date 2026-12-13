@@ -3,6 +3,7 @@
 
 #include "Maquina.h"
 #include "Terreno.h"
+#include <map>
 
 #include <cstddef>
 #include <string>
@@ -56,6 +57,9 @@ public:
 
     bool melhorar(int linha, int coluna, std::string &erro);
 
+    bool grava(const std::string &nome, std::string &erro);
+    bool recupera(const std::string &nome, std::string &erro);
+
     bool contratar(const std::string &nome, int &id, std::string &erro);
     bool atribuir(int id, int linha, int coluna, std::string &erro);
     bool despedir(int id, std::string &erro);
@@ -99,6 +103,8 @@ private:
     std::string ultimoEvento;
     std::string resumoEventos;
 
+    std::map<std::string, Fabrica *> copias;
+
     void inicializarGrelha(int novasLinhas, int novasColunas);
     void libertaGrelha();
     void colocarElementosAleatorios();
@@ -118,6 +124,8 @@ private:
 
     void adicionaMaquina(Maquina *nova);
     void registaEvento(const std::string &mensagem);
+
+    void copiaDe(const Fabrica &origem);
 };
 
 #endif
